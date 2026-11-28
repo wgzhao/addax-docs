@@ -757,29 +757,3 @@
   }
 }
 
-/* ============================================================
- * LandingPage — 让 Stripe 风格首页撑满，去除 .vp-doc 限制
- * ============================================================ */
-.vp-doc .landing-page,
-.vp-doc .landing-page > section {
-  max-width: none !important;
-  padding-left: 0 !important;
-  padding-right: 0 !important;
-}
-
-.vp-doc .landing-page {
-  margin: 0 !important;
-}
-
-/* 重置 .vp-doc 对 landing-page 内部元素的默认样式干扰 */
-.vp-doc .landing-page p,
-.vp-doc .landing-page h2,
-.vp-doc .landing-page h3 {
-  margin: revert;
-  line-height: inherit;
-}
-
-.vp-doc .landing-page ul {
-  margin: revert;
-  padding: revert;
-}
