@@ -62,3 +62,18 @@ jobs:
           # version, matching how Addax tags its own releases.
           git tag -a "$version" -m "Addax ${version} documentation"
           git push origin HEAD:master "refs/tags/$version"
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${{ inputs.version }}"
+          notes=$(printf '%s\n' \
+            "Documentation snapshot for Addax ${version}." \
+            "" \
+            "- Read the docs (中文): https://addax.wgzhao.com/${version}/" \
+            "- Read the docs (English): https://addax.wgzhao.com/en/${version}/" \
+            "- Addax release: https://github.com/wgzhao/Addax/releases/tag/${version}" \
+            "- Frozen source: https://github.com/wgzhao/addax-docs/tree/${version}/docs/archive/${version}")
+          gh release create "$version" --verify-tag --title "$version" --notes "$notes"
