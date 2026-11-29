@@ -30,9 +30,14 @@ jobs:
       - name: Freeze the current docs as the new version
         run: |
           set -euo pipefail
-          target="docs/archive/${{ inputs.version }}"
+          version="${{ inputs.version }}"
+          target="docs/archive/${version}"
           if [ -e "$target" ]; then
             echo "::error::$target already exists; pick another version or delete it first."
+            exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/${version}" >/dev/null; then
+            echo "::error::tag ${version} already exists; pick another version or delete it first."
             exit 1
           fi
           cp -r docs/src "$target"
@@ -43,11 +48,15 @@ jobs:
       - name: Verify the build
         run: npm run build
 
-      - name: Commit and push
+      - name: Commit, tag, and push
         run: |
           set -euo pipefail
+          version="${{ inputs.version }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/archive
-          git commit -m "docs: archive the ${{ inputs.version }} documentation"
-          git push
+          git commit -m "docs: archive the ${version} documentation"
+          # Tag the archived snapshot so the released docs are addressable by
+          # version, matching how Addax tags its own releases.
+          git tag -a "$version" -m "Addax ${version} documentation"
+          git push origin HEAD:master "refs/tags/$version"

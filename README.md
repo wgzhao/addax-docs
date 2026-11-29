@@ -27,7 +27,7 @@ npm run build    # 构建，产物在 .vitepress/dist
 
 Actions → `Archive documentation` → Run workflow → 填入版本号（如 `6.1.1`）。
 
-它会复制 `docs/src` 到 `docs/archive/6.1.1`、跑一次构建校验，然后提交推送。Cloudflare Pages 检测到推送后自动部署。版本目录已存在时任务会失败，不会覆盖历史。
+它会复制 `docs/src` 到 `docs/archive/6.1.1`、跑一次构建校验，然后提交推送，并在归档提交上打同名 tag（如 `6.1.1`）。Cloudflare Pages 检测到推送后自动部署。版本目录或 tag 已存在时任务会失败，不会覆盖历史。
 
 **方式二：手动等价操作**
 
@@ -36,7 +36,8 @@ cp -r docs/src docs/archive/6.1.1
 npm run build
 git add docs/archive/6.1.1
 git commit -m "docs: archive the 6.1.1 documentation"
-git push
+git tag -a 6.1.1 -m "Addax 6.1.1 documentation"
+git push origin master 6.1.1
 ```
 
 两种方式都不需要改配置——版本列表由 `docs/archive/` 下的目录名自动生成。
@@ -45,6 +46,7 @@ git push
 
 - **根路径服务 `docs/src`，对应 addax 项目的 master 分支**，在切换器里显示为 `master`
 - 每个已发布版本在 `docs/archive/<版本>/` 下有一份冻结副本
+- 每个已发布版本在归档提交上有一个同名 annotated tag（如 `6.4.0`），与 Addax 仓库的 tag 命名一致，可用 `git checkout 6.4.0 -- docs/archive/6.4.0` 取回该版本文档
 - 中英双语各自的路径是 `/<版本>/...` 与 `/en/<版本>/...`
 
 文档开发和 addax master 同步进行：改动直接提交到 `docs/src`，用户打开站点根路径看到的就是 master 的文档。
