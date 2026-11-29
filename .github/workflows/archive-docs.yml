@@ -36,7 +36,9 @@ jobs:
             echo "::error::$target already exists; pick another version or delete it first."
             exit 1
           fi
-          if git rev-parse -q --verify "refs/tags/${version}" >/dev/null; then
+          # Check the remote: actions/checkout is a shallow clone and does not
+          # bring down tags that point outside the fetched commit.
+          if git ls-remote --exit-code --tags origin "refs/tags/${version}" >/dev/null 2>&1; then
             echo "::error::tag ${version} already exists; pick another version or delete it first."
             exit 1
           fi
