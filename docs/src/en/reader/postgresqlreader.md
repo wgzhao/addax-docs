@@ -28,7 +28,7 @@ This plugin is based on the [RDBMS Reader](rdbmsreader), so all configuration it
 
 ### Configuration Structure
 
-<!--@include: @/src/_partials/reader/rdbms-structure.md#base -->
+<!--@include: ../../_partials/reader/rdbms-structure.md#base -->
 
 The tree above only shows the configuration hierarchy; see the [RDBMS Reader](rdbmsreader) parameter documentation for the required status, type and default value of each parameter. The driver class name goes under `connection.driver`; the top-level `driver` is a deprecated legacy form that is still compatible but logs a deprecation warning.
 

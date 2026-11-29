@@ -35,7 +35,7 @@ This plugin is based on [RDBMS Reader](rdbmsreader), so you can refer to all par
 
 ### Configuration Structure
 
-<!--@include: @/src/_partials/reader/rdbms-structure.md#base-no-credentials -->
+<!--@include: ../../_partials/reader/rdbms-structure.md#base-no-credentials -->
 
 The tree shows the hierarchy only and omits `username` and `password`; see the [RDBMS Reader](rdbmsreader) parameter table for required flags, types and default values. The driver class name goes under `connection.driver`; the top-level `driver` is a deprecated legacy form that still works but logs a warning.
 

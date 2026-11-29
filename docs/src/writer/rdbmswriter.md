@@ -55,7 +55,7 @@ RDBMS Writer 插件支持向传统 RDBMS 写入数据。这是一个通用关系
 
 ### 配置结构
 
-<!--@include: @/src/_partials/writer/rdbms-structure.md#base -->
+<!--@include: ../_partials/writer/rdbms-structure.md#base -->
 
 上图只表示配置层级，是否必填、数据类型和默认值见下表。
 

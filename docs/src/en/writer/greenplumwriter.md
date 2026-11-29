@@ -34,6 +34,6 @@ bin/addax.sh job/pg2gp.json
 
 ### Configuration Structure
 
-<!--@include: @/src/_partials/writer/rdbms-structure.md#base -->
+<!--@include: ../../_partials/writer/rdbms-structure.md#base -->
 
 The tree shows the hierarchy only; see the [RDBMS Writer](rdbmswriter) parameter documentation for required flags, types and default values of each parameter. The driver class name goes under `connection.driver`; the top-level `driver` is a deprecated legacy form that still works but prints a deprecation warning.

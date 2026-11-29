@@ -55,7 +55,7 @@ The configuration paths in the table below are relative to `writer.parameter`. `
 
 ### Configuration Structure
 
-<!--@include: @/src/_partials/writer/rdbms-structure.md#base -->
+<!--@include: ../../_partials/writer/rdbms-structure.md#base -->
 
 The tree shows the hierarchy only; required, data type and default values are listed in the table below.
 

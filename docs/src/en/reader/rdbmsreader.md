@@ -53,7 +53,7 @@ The configuration paths in the table below are rooted at `reader.parameter`. `co
 
 ### Configuration Structure
 
-<!--@include: @/src/_partials/reader/rdbms-structure.md#base -->
+<!--@include: ../../_partials/reader/rdbms-structure.md#base -->
 
 The tree above shows the configuration hierarchy only; whether an item is required, its data type and default value are listed in the table below.
 
