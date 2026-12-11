@@ -1,82 +1,89 @@
+2026-12-11 09:25:47.465 [        main] INFO  Engine               -
   ___      _     _
  / _ \    | |   | |
 / /_\ \ __| | __| | __ ___  __
 |  _  |/ _` |/ _` |/ _` \ \/ /
 | | | | (_| | (_| | (_| |>  <
 \_| |_/\__,_|\__,_|\__,_/_/\_\
-
-:: Addax version ::    (v4.0.3-SNAPSHOT)
-
-2021-08-23 13:45:17.199 [        main] INFO  VMInfo               - VMInfo# operatingSystem class => com.sun.management.internal.OperatingSystemImpl
-2021-08-23 13:45:17.223 [        main] INFO  Engine               -
+:: Addax version ::    (v6.4.1-SNAPSHOT)
+2026-12-11 09:25:47.536 [        main] INFO  Engine               -
 {
-	"content":
-		{
-			"reader":{
-				"parameter":{
-					"column":[
-						{
-							"type":"string",
-							"value":"addax"
-						},
-						{
-							"type":"long",
-							"value":19890604
-						},
-						{
-							"type":"date",
-							"value":"1989-06-04 00:00:00"
-						},
-						{
-							"type":"bool",
-							"value":true
-						}
-					],
-					"sliceRecordCount":10
-				},
-				"name":"streamreader"
-			},
-			"writer":{
-				"parameter":{
-					"print":true
-				},
-				"name":"streamwriter"
-			}
-		}
+        "setting":{
+                "speed":{
+                        "byte":-1,
+                        "channel":1
+                },
+                "errorLimit":{
+                        "record":0,
+                        "percentage":0.02
+                }
+        },
+        "content":{
+                "reader":{
+                        "name":"streamreader",
+                        "parameter":{
+                                "column":[
+                                        {
+                                                "value":"addax",
+                                                "type":"string"
+                                        },
+                                        {
+                                                "value":19890604,
+                                                "type":"long"
+                                        },
+                                        {
+                                                "value":"1989-06-04 00:00:00",
+                                                "type":"date"
+                                        },
+                                        {
+                                                "value":true,
+                                                "type":"bool"
+                                        },
+                                        {
+                                                "value":"test",
+                                                "type":"bytes"
+                                        }
+                                ],
+                                "sliceRecordCount":10
+                        }
+                },
+                "writer":{
+                        "name":"streamwriter",
+                        "parameter":{
+                                "print":true,
+                                "column":[
+                                        "col1"
+                                ],
+                                "encoding":"UTF-8"
+                        }
+                }
+        }
 }
 
-2021-08-23 13:45:17.238 [        main] INFO  PerfTrace            - PerfTrace traceId=job_-1, isEnable=false, priority=0
-2021-08-23 13:45:17.239 [        main] INFO  JobContainer         - Addax jobContainer starts job.
-2021-08-23 13:45:17.240 [        main] INFO  JobContainer         - Set jobId = 0
-2021-08-23 13:45:17.250 [       job-0] INFO  JobContainer         - Addax Reader.Job [streamreader] do prepare work .
-2021-08-23 13:45:17.250 [       job-0] INFO  JobContainer         - Addax Writer.Job [streamwriter] do prepare work .
-2021-08-23 13:45:17.251 [       job-0] INFO  JobContainer         - Job set Channel-Number to 1 channels.
-2021-08-23 13:45:17.251 [       job-0] INFO  JobContainer         - Addax Reader.Job [streamreader] splits to [1] tasks.
-2021-08-23 13:45:17.252 [       job-0] INFO  JobContainer         - Addax Writer.Job [streamwriter] splits to [1] tasks.
-2021-08-23 13:45:17.276 [       job-0] INFO  JobContainer         - Scheduler starts [1] taskGroups.
-2021-08-23 13:45:17.282 [ taskGroup-0] INFO  TaskGroupContainer   - taskGroupId=[0] start [1] channels for [1] tasks.
-2021-08-23 13:45:17.287 [ taskGroup-0] INFO  Channel              - Channel set byte_speed_limit to -1, No bps activated.
-2021-08-23 13:45:17.288 [ taskGroup-0] INFO  Channel              - Channel set record_speed_limit to -1, No tps activated.
-addax	19890604	1989-06-04 00:00:00	true
-addax	19890604	1989-06-04 00:00:00	true
-addax	19890604	1989-06-04 00:00:00	true
-addax	19890604	1989-06-04 00:00:00	true
-addax	19890604	1989-06-04 00:00:00	true
-addax	19890604	1989-06-04 00:00:00	true
-addax	19890604	1989-06-04 00:00:00	true
-addax	19890604	1989-06-04 00:00:00	true
-addax	19890604	1989-06-04 00:00:00	true
-addax	19890604	1989-06-04 00:00:00	true
-2021-08-23 13:45:20.295 [       job-0] INFO  AbstractScheduler    - Scheduler accomplished all tasks.
-2021-08-23 13:45:20.296 [       job-0] INFO  JobContainer         - Addax Writer.Job [streamwriter] do post work.
-2021-08-23 13:45:20.297 [       job-0] INFO  JobContainer         - Addax Reader.Job [streamreader] do post work.
-2021-08-23 13:45:20.302 [       job-0] INFO  JobContainer         - PerfTrace not enable!
-2021-08-23 13:45:20.305 [       job-0] INFO  StandAloneJobContainerCommunicator - Total 10 records, 220 bytes | Speed 73B/s, 3 records/s | Error 0 records, 0 bytes |  All Task WaitWriterTime 0.000s |  All Task WaitReaderTime 0.011s | Percentage 100.00%
-2021-08-23 13:45:20.307 [       job-0] INFO  JobContainer         -
-任务启动时刻                    : 2021-08-23 13:45:17
-任务结束时刻                    : 2021-08-23 13:45:20
-任务总计耗时                    :                  3s
-任务平均流量                    :               73B/s
-记录写入速度                    :              3rec/s
-读出记录总数                    :                  10
-读写失败总数                    :                   0
+2026-12-11 09:25:47.549 [        main] INFO  JobContainer         - The jobContainer begins to process the job.
+2026-12-11 09:25:47.549 [        main] INFO  JobContainer         - The jobContainer begins to validate the plugins ...
+2026-12-11 09:25:47.555 [       job-0] INFO  JobContainer         - The Reader.Job [streamreader] perform prepare work .
+2026-12-11 09:25:47.555 [       job-0] INFO  JobContainer         - The Writer.Job [streamwriter] perform prepare work .
+2026-12-11 09:25:47.556 [       job-0] INFO  JobContainer         - Job set Channel-Number to 1 channel(s).
+2026-12-11 09:25:47.556 [       job-0] INFO  JobContainer         - The Reader.Job [streamreader] is divided into [1] task(s).
+2026-12-11 09:25:47.556 [       job-0] INFO  JobContainer         - The Writer.Job [streamwriter] is divided into [1] task(s).
+2026-12-11 09:25:47.566 [       job-0] INFO  JobContainer         - The Scheduler launches [1] taskGroup(s).
+2026-12-11 09:25:47.570 [ taskGroup-0] INFO  TaskGroupContainer   - The taskGroupId=[0] started [1] channels for [1] tasks.
+2026-12-11 09:25:47.571 [ taskGroup-0] INFO  Channel              - The Channel set byte_speed_limit to -1, No bps activated.
+2026-12-11 09:25:47.571 [ taskGroup-0] INFO  Channel              - The Channel set record_speed_limit to -1, No tps activated.
+2026-12-11 09:25:50.570 [       job-0] INFO  StandAloneScheduler  - The scheduler has completed all tasks.
+2026-12-11 09:25:50.572 [       job-0] INFO  JobContainer         - The Writer.Job [streamwriter] perform post work.
+2026-12-11 09:25:50.573 [       job-0] INFO  JobContainer         - The Reader.Job [streamreader] perform post work.
+2026-12-11 09:25:50.579 [       job-0] INFO  StandAloneJobContainerCommunicator - Total 10 records, 260 bytes | Speed 86B/s, 3 records/s | Error 0 records, 0 bytes |  All Task WaitWriterTime 0.000s |  All Task WaitReaderTime 0.001s | Percentage 100.00%
+2026-12-11 09:25:50.579 [       job-0] INFO  JobContainer         - The jobResultReportUrl: http://127.0.0.1:50601/api/v1/log/job-report
+2026-12-11 09:25:50.579 [       job-0] INFO  JobContainer         - Upload the job run statistics to [http://127.0.0.1:50601/api/v1/log/job-report]
+2026-12-11 09:25:50.669 [       job-0] INFO  JobContainer         - Job results uploaded successfully
+2026-12-11 09:25:50.669 [       job-0] INFO  JobContainer         -
+Job start  at             : 2026-12-11 09:25:47
+Job end    at             : 2026-12-11 09:25:50
+Job took secs             :                  3s
+Total   bytes             :                 260
+Average   bps             :               86B/s
+Average   rps             :              3rec/s
+Number of rec             :                  10
+Failed record             :                   0

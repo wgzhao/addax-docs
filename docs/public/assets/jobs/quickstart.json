@@ -26,6 +26,10 @@
             {
               "value": true,
               "type": "bool"
+            },
+            {
+                         "value": "test",
+                         "type": "bytes"
             }
           ],
           "sliceRecordCount": 10
