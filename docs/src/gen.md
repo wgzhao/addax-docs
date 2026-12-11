@@ -1,11 +1,11 @@
-# 作业配置自动生成（addax gen）
+# 作业配置自动生成（bin/addax.sh gen）
 
-`addax gen` 通过连接串自动生成可直接运行的作业配置文件（JSON），无需手动填写连接信息、表名和字段映射，把配置时间从分钟级降到秒级。
+`bin/addax.sh gen` 通过连接串自动生成可直接运行的作业配置文件（JSON），无需手动填写连接信息、表名和字段映射，把配置时间从分钟级降到秒级。
 
 ## 用法
 
 ```bash
-addax gen mysql://user:pass@host:3306/ods --table users \
+bin/addax.sh gen mysql://user:pass@host:3306/ods --table users \
           --to clickhouse://default@host:8123/ods --table users \
           [--columns a,b,c] [--channel 2] \
           [--password-env SRC_PASS] [--output job.json] [--no-probe]
@@ -14,7 +14,7 @@ addax gen mysql://user:pass@host:3306/ods --table users \
 也支持**关系型数据库到 HDFS**（高频场景）：
 
 ```bash
-addax gen mysql://user:pass@host:3306/ods --table users \
+bin/addax.sh gen mysql://user:pass@host:3306/ods --table users \
           --to hdfs://namenode:8020/user/hive/warehouse/ods
 ```
 
@@ -92,7 +92,7 @@ scheme://user:password@host:port/database
 
 - **仅支持两类场景**：关系型数据库 ↔ 关系型数据库、关系型数据库 → HDFS。其他插件（txtfile、Excel、MongoDB 等）请使用原有的 `gen -r/-w` 模板拼接
 - v1 仅支持单表同步；多表、transformer、自定义 where 等复杂场景请手动编辑生成的配置
-- `--no-probe` 时与原有 `addax.sh gen -r/-w` 行为一致
+- `--no-probe` 时与原有 `bin/addax.sh gen -r/-w` 行为一致
 
 ## 错误处理
 

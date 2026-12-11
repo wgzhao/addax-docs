@@ -30,7 +30,7 @@ const heroScenarios = computed<HeroScenario[]>(() => [
     label: 'MySQL → ClickHouse',
     color: '#4573fb',
     badge: isZh.value ? '关系型 → 分析型' : 'RDBMS → OLAP',
-    cmd: `addax gen mysql://root@10.0.0.12:3306/ods --table orders \\
+    cmd: `bin/addax.sh gen mysql://root@10.0.0.12:3306/ods --table orders \\
   --to clickhouse://default@10.0.0.20:8123/dw --table orders \\
   --channel 4 --output job/orders.json && bin/addax.sh job/orders.json`,
     output: [
@@ -46,7 +46,7 @@ const heroScenarios = computed<HeroScenario[]>(() => [
     label: 'MySQL → HDFS (ORC)',
     color: '#00c896',
     badge: isZh.value ? '入湖同步' : 'Lake ingestion',
-    cmd: `addax gen mysql://root@10.0.0.12:3306/ods --table users \\
+    cmd: `bin/addax.sh gen mysql://root@10.0.0.12:3306/ods --table users \\
   --to hdfs://namenode:8020/warehouse/ods/users \\
   --file-type orc --compress SNAPPY --output job/users_hdfs.json`,
     output: [
@@ -149,7 +149,7 @@ const jobJsonRaw = `{
 }`
 
 const genCmdRaw = `# 自动探测源表结构、主键并加密密码，秒级生成上方完整 JSON
-addax gen mysql://root@10.0.0.12:3306/ods --table orders \\
+bin/addax.sh gen mysql://root@10.0.0.12:3306/ods --table orders \\
   --to clickhouse://default@10.0.0.20:8123/dw --table orders \\
   --password-env SRC_PASS \\
   --channel 4 \\
@@ -159,7 +159,7 @@ addax gen mysql://root@10.0.0.12:3306/ods --table orders \\
 bin/addax.sh job/orders.json`
 
 const genCmdRawEn = `# Probe source schema & primary key, encrypt password, and emit ready-to-run JSON
-addax gen mysql://root@10.0.0.12:3306/ods --table orders \\
+bin/addax.sh gen mysql://root@10.0.0.12:3306/ods --table orders \\
   --to clickhouse://default@10.0.0.20:8123/dw --table orders \\
   --password-env SRC_PASS \\
   --channel 4 \\
@@ -298,7 +298,7 @@ const copy = computed(() => {
       heroTitle1: '异构数据源，',
       heroTitle2: '一份 JSON 搞定同步',
       heroSub:
-        '快速、通用的开源 ETL 引擎，内置 68 个读写插件，覆盖 34+ 数据库、数据湖与消息流。支持 addax gen 自动探测生成配置，也支持 HTTP 服务端异步调度。',
+        '快速、通用的开源 ETL 引擎，内置 68 个读写插件，覆盖 34+ 数据库、数据湖与消息流。支持 bin/addax.sh gen 自动探测生成配置，也支持 HTTP 服务端异步调度。',
       ctaPrimary: '快速开始',
       ctaSecondary: '查看插件矩阵',
       heroNote: '支持 Docker / 一键脚本 · 无需编写代码 · 开箱即用',
@@ -320,10 +320,10 @@ const copy = computed(() => {
         },
         {
           icon: 'spark',
-          title: 'addax gen 一键生成配置',
+          title: 'bin/addax.sh gen 一键生成配置',
           desc: '自动探测源表结构、主键与列类型，内置密码加密，把编写 JSON 的时间从分钟级降到秒级。',
           slug: 'gen',
-          linkText: '了解 addax gen',
+          linkText: '了解 bin/addax.sh gen',
         },
         {
           icon: 'transform',
@@ -346,7 +346,7 @@ const copy = computed(() => {
         '使用统一的 JSON 结构声明 reader、writer 与流控策略；在 master 分支中，connection 统一为简洁对象结构，配合 ${enc:...} 加密凭据即可安全上生产。',
       codePoints: [
         { strong: '强类型传输', text: '列级类型校验与脏数据阈值控制，提前拦截异常记录' },
-        { strong: '自动生成配置', text: 'addax gen 探测表结构与主键，自动填入 splitPk' },
+        { strong: '自动生成配置', text: 'bin/addax.sh gen 探测表结构与主键，自动填入 splitPk' },
         { strong: '可观测统计报告', text: '每次运行输出读写行数、吞吐速度与错误率统计' },
       ],
       connectorsTitle: '覆盖主流数据技术栈',
@@ -355,7 +355,7 @@ const copy = computed(() => {
       workflowTitle: '三步跑通数据同步',
       workflowSteps: [
         { num: '01', title: '安装 Addax', desc: '通过 Docker 镜像、一键安装脚本或发行包快速就绪。' },
-        { num: '02', title: '生成或编写 JSON', desc: '用 addax gen 自动探测表结构生成配置，或按模板自定义。' },
+        { num: '02', title: '生成或编写 JSON', desc: '用 bin/addax.sh gen 自动探测表结构生成配置，或按模板自定义。' },
         { num: '03', title: '运行与监控', desc: '通过 bin/addax.sh 或 HTTP Server 执行，查看统计报告。' },
       ],
       resourcesTitle: '继续深入了解',
@@ -374,7 +374,7 @@ const copy = computed(() => {
     heroTitle1: 'Heterogeneous sources,',
     heroTitle2: 'one JSON to sync them all',
     heroSub:
-      'A fast, versatile open-source ETL engine with 68 built-in reader & writer plugins across 34+ databases, data lakes, and streams. Auto-generate configs with addax gen or submit jobs via HTTP Server.',
+      'A fast, versatile open-source ETL engine with 68 built-in reader & writer plugins across 34+ databases, data lakes, and streams. Auto-generate configs with bin/addax.sh gen or submit jobs via HTTP Server.',
     ctaPrimary: 'Quick Start',
     ctaSecondary: 'Browse Plugins',
     heroNote: 'Docker & one-line installer · Zero code · Ready out of the box',
@@ -396,10 +396,10 @@ const copy = computed(() => {
       },
       {
         icon: 'spark',
-        title: 'Auto-generate with addax gen',
+        title: 'Auto-generate with bin/addax.sh gen',
         desc: 'Probe source schemas, primary keys, and column types automatically with built-in password encryption in seconds.',
         slug: 'gen',
-        linkText: 'Explore addax gen',
+        linkText: 'Explore bin/addax.sh gen',
       },
       {
         icon: 'transform',
@@ -422,7 +422,7 @@ const copy = computed(() => {
       'Declare reader, writer, and flow control in a clean JSON structure. On master, connection is unified as a single object with ${enc:...} encrypted credentials.',
     codePoints: [
       { strong: 'Strong-typed transport', text: 'Column-level type validation and error-limit thresholds catch dirty data early' },
-      { strong: 'Schema-aware generator', text: 'addax gen probes columns and primary keys to fill splitPk automatically' },
+      { strong: 'Schema-aware generator', text: 'bin/addax.sh gen probes columns and primary keys to fill splitPk automatically' },
       { strong: 'Observable stats reports', text: 'Every run emits read/write counts, throughput, and error metrics' },
     ],
     connectorsTitle: 'Connect to your entire data stack',
@@ -431,7 +431,7 @@ const copy = computed(() => {
     workflowTitle: 'Get started in 3 steps',
     workflowSteps: [
       { num: '01', title: 'Install Addax', desc: 'Start with Docker, the one-line installer, or a release tarball.' },
-      { num: '02', title: 'Generate or write JSON', desc: 'Use addax gen to probe schemas automatically, or customize a template.' },
+      { num: '02', title: 'Generate or write JSON', desc: 'Use bin/addax.sh gen to probe schemas automatically, or customize a template.' },
       { num: '03', title: 'Run & observe', desc: 'Execute via bin/addax.sh or HTTP Server and inspect the stats report.' },
     ],
     resourcesTitle: 'Dive deeper into Addax',
@@ -606,7 +606,7 @@ const githubLink = 'https://github.com/wgzhao/addax'
                   :class="{ active: codeTab === 'gen' }"
                   @click="codeTab = 'gen'"
                 >
-                  addax gen
+                  bin/addax.sh gen
                 </button>
               </div>
               <button type="button" class="copy-btn" @click="copyShowcaseCode">

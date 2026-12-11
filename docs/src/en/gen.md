@@ -1,11 +1,11 @@
-# Job Config Generation (addax gen)
+# Job Config Generation (bin/addax.sh gen)
 
-`addax gen` generates a runnable job JSON from connection strings — connection info, tables, columns and field mapping are filled in automatically, cutting job authoring time from minutes to seconds.
+`bin/addax.sh gen` generates a runnable job JSON from connection strings — connection info, tables, columns and field mapping are filled in automatically, cutting job authoring time from minutes to seconds.
 
 ## Usage
 
 ```bash
-addax gen mysql://user:pass@host:3306/ods --table users \
+bin/addax.sh gen mysql://user:pass@host:3306/ods --table users \
           --to clickhouse://default@host:8123/ods --table users \
           [--columns a,b,c] [--channel 2] \
           [--password-env SRC_PASS] [--output job.json] [--no-probe]
@@ -14,7 +14,7 @@ addax gen mysql://user:pass@host:3306/ods --table users \
 **RDBMS to HDFS** (high-frequency scenario) is also supported:
 
 ```bash
-addax gen mysql://user:pass@host:3306/ods --table users \
+bin/addax.sh gen mysql://user:pass@host:3306/ods --table users \
           --to hdfs://namenode:8020/user/hive/warehouse/ods
 ```
 
@@ -92,7 +92,7 @@ scheme://user:password@host:port/database
 
 - **Only two scenarios are supported**: RDBMS ↔ RDBMS and RDBMS → HDFS. Other plugins (txtfile, Excel, MongoDB, ...) should use the legacy `gen -r/-w` stitching
 - v1 supports single-table sync only; multi-table, transformer and custom where clauses must be edited manually
-- With `--no-probe`, behavior is identical to the legacy `addax.sh gen -r/-w`
+- With `--no-probe`, behavior is identical to the legacy `bin/addax.sh gen -r/-w`
 
 ## Error handling
 

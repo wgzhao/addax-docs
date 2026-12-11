@@ -63,6 +63,6 @@ bin/addax.sh job/test.json
 
 ## 下一步
 
-- 使用 [`addax gen`](gen) 根据数据库连接串自动探测表结构、秒级生成完整作业 JSON
+- 使用 [`bin/addax.sh gen`](gen) 根据数据库连接串自动探测表结构、秒级生成完整作业 JSON
 - 阅读 [作业配置](job-setup) 了解流控、容错与核心参数
 - 浏览 [插件总览](plugins) 查看全部 68 个读写插件
