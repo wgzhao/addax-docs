@@ -1,4 +1,4 @@
-<svg width="300" height="300" xmlns="http://www.w3.org/2000/svg">
+<svg width="300" height="300" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
     <defs>
         <!-- 主题渐变色 -->
         <linearGradient id="mainGradient" x1="0%" y1="0%" x2="100%" y2="100%">

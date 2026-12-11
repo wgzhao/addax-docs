@@ -1,49 +1,127 @@
 # Job Configuration
 
-This document details how to configure Addax synchronization jobs. Addax uses JSON format configuration files to describe synchronization tasks.
-
-## Configuration Structure
-
-A complete job configuration file consists of three main parts:
-
-- **core**: Core configuration
-- **job**: Job configuration
-- **setting**: Runtime settings
-
-Here's the basic structure:
+An Addax synchronization job is defined by a JSON file with the following top-level structure:
 
 ```json
 {
-  "core": {
-    "transport": {
-      "channel": {
-        "speed": {
-          "byte": 1048576
-        }
-      }
-    }
-  },
   "job": {
-    "content": [
-      {
-        "reader": {},
-        "writer": {}
-      }
-    ],
-    "setting": {
-      "speed": {
-        "channel": 3
-      }
+    "setting": {},
+    "content": {
+      "reader": {},
+      "writer": {},
+      "transformer": []
     }
   }
 }
 ```
 
+Under the root `job` object:
+
+- `setting`: Optional runtime controls such as concurrency (`channel`), speed limits, and dirty-record thresholds.
+- `content`: Defines the data pipeline:
+  - `reader`: Required source plugin configuration.
+  - `writer`: Required destination plugin configuration.
+  - `transformer`: Optional in-flight transformation rules. See [Transformer](transformer).
+
+::: tip Master branch JSON convention
+On the `master` branch, both `content` and plugin `connection` blocks are unified as JSON objects `{}` rather than single-element arrays `[]`.
+:::
+
+## Reader Configuration
+
+While parameters vary by plugin, relational database readers share a common structure:
+
+```json
+{
+  "name": "mysqlreader",
+  "parameter": {
+    "username": "",
+    "password": "",
+    "column": [],
+    "autoPk": false,
+    "splitPk": "",
+    "connection": {
+      "jdbcUrl": "",
+      "table": []
+    },
+    "where": ""
+  }
+}
+```
+
+`name` uniquely identifies the reader plugin. See [Plugins Overview](plugins) and individual reader docs for plugin-specific options.
+
+## Writer Configuration
+
+A typical relational writer configuration looks like:
+
+```json
+{
+  "name": "mysqlwriter",
+  "parameter": {
+    "username": "",
+    "password": "",
+    "writeMode": "",
+    "column": [],
+    "session": [],
+    "preSql": [],
+    "postSql": [],
+    "connection": {
+      "jdbcUrl": "",
+      "table": []
+    }
+  }
+}
+```
+
+`name` uniquely identifies the writer plugin. See [Plugins Overview](plugins) and individual writer docs for plugin-specific options.
+
+## Setting Configuration
+
+The `setting` block controls concurrency, throttling, and error tolerance:
+
+```json
+{
+  "setting": {
+    "speed": {
+      "byte": -1,
+      "record": -1,
+      "channel": 1
+    },
+    "errorLimit": {
+      "record": 0,
+      "percentage": 0.02
+    }
+  }
+}
+```
+
+### speed
+
+Controls throughput and parallelism:
+
+| Parameter | Description |
+| --- | --- |
+| `speed.byte` | Byte-rate limit in bytes per second (Bps) to avoid saturating network bandwidth; `-1` means unlimited. |
+| `speed.record` | Record-rate limit per second (used alongside `speed.byte`); `-1` means unlimited. |
+| `speed.channel` | Number of parallel channels (total Tasks). TaskGroups are computed from `speed.channel / taskGroup.channel` in `conf/core.json`. |
+
+### errorLimit
+
+Controls how dirty records (write/conversion errors) affect job success:
+
+| Parameter | Description |
+| --- | --- |
+| `errorLimit.record` | Maximum allowed error records before the job fails. |
+| `errorLimit.percentage` | Maximum allowed error ratio (e.g., `0.02` for 2%) before the job fails. |
+
+::: note
+Default values for these options live in `conf/core.json` and apply globally unless overridden in the job JSON.
+:::
+
 ## Core Configuration
 
-The `core` section contains system-level configuration:
-
-### Transport Configuration
+`core` is a sibling of `job` that overrides global settings from `conf/core.json` for a single run:
 
 ```json
 {
@@ -63,263 +141,35 @@ The `core` section contains system-level configuration:
 }
 ```
 
-**Parameters:**
+- `speed.byte`: Byte-rate limit per second (`-1` for unlimited)
+- `speed.record`: Record-rate limit per second (`-1` for unlimited)
+- `flowControlInterval`: Flow-control check interval in milliseconds
+- `capacity`: Maximum number of queued records per channel
+- `byteCapacity`: Byte capacity of the channel
 
-- `speed.byte`: Byte-level speed limit (bytes per second), -1 means no limit
-- `speed.record`: Record-level speed limit (records per second), -1 means no limit
-- `flowControlInterval`: Flow control check interval (milliseconds)
-- `capacity`: Channel capacity (number of records)
-- `byteCapacity`: Byte capacity of the channel. A record larger than this value can never be queued, so the task fails with `OVER_LIMIT_ERROR` and names this option rather than dropping the record. The memory is held per queued record, so raise it deliberately.
+::: warning Single record size cannot exceed byteCapacity
+A record (including binary columns) larger than `byteCapacity` cannot enter the channel. The task fails with `OVER_LIMIT_ERROR` naming this option rather than silently dropping the record. Increase it deliberately, as memory is held per queued record.
+:::
 
-## Job Configuration
+## Variable Substitution
 
-The `job` section contains the main synchronization task configuration:
-
-### Content Array
-
-The `content` array can contain multiple reader-writer pairs for complex synchronization scenarios:
-
-```json
-{
-  "job": {
-    "content": [
-      {
-        "reader": {
-          "name": "mysqlreader",
-          "parameter": {}
-        },
-        "writer": {
-          "name": "postgresqlwriter",
-          "parameter": {}
-        }
-      }
-    ]
-  }
-}
-```
-
-### Reader Configuration
-
-Each reader must specify:
-
-- `name`: Reader plugin name
-- `parameter`: Reader-specific parameters
-
-Example MySQL reader:
+Use `${var}` placeholders in your JSON and supply values via `bin/addax.sh -p` (see [Command Line](commandline)):
 
 ```json
 {
   "reader": {
     "name": "mysqlreader",
     "parameter": {
-      "username": "root",
-      "password": "password",
-      "column": ["id", "name", "age"],
-      "splitPk": "id",
-      "connection": [
-        {
-          "jdbcUrl": "jdbc:mysql://localhost:3306/test",
-          "table": ["user_table"]
-        }
-      ]
-    }
-  }
-}
-```
-
-### Writer Configuration
-
-Each writer must specify:
-
-- `name`: Writer plugin name
-- `parameter`: Writer-specific parameters
-
-Example PostgreSQL writer:
-
-```json
-{
-  "writer": {
-    "name": "postgresqlwriter",
-    "parameter": {
-      "username": "postgres",
-      "password": "password",
-      "column": ["id", "name", "age"],
-      "connection": [
-        {
-          "jdbcUrl": "jdbc:postgresql://localhost:5432/test",
-          "table": ["user_table"]
-        }
-      ]
-    }
-  }
-}
-```
-
-## Setting Configuration
-
-The `setting` section controls job execution behavior:
-
-### Speed Control
-
-```json
-{
-  "setting": {
-    "speed": {
-      "channel": 3,
-      "byte": 1048576,
-      "record": 10000
-    }
-  }
-}
-```
-
-**Parameters:**
-
-- `channel`: Number of parallel channels (concurrency level)
-- `byte`: Byte-level speed limit per second
-- `record`: Record-level speed limit per second
-
-### Error Control
-
-```json
-{
-  "setting": {
-    "errorLimit": {
-      "record": 0,
-      "percentage": 0.02
-    }
-  }
-}
-```
-
-**Parameters:**
-
-- `record`: Maximum allowed error records
-- `percentage`: Maximum allowed error percentage
-
-## Data Type Mapping
-
-Addax uses a unified internal type system for data conversion:
-
-| Addax Type | Description            | Java Type         |
-| ---------- | ---------------------- | ----------------- |
-| long       | Long integer           | java.lang.Long    |
-| double     | Double precision float | java.lang.Double  |
-| string     | String                 | java.lang.String  |
-| date       | Date/time              | java.util.Date    |
-| bool       | Boolean                | java.lang.Boolean |
-| bytes      | Byte array             | byte[]            |
-
-## Variable Substitution
-
-Addax supports variable substitution in configuration files:
-
-```json
-{
-  "reader": {
-    "parameter": {
-      "jdbcUrl": "jdbc:mysql://${host}:${port}/${database}",
       "username": "${username}",
-      "password": "${password}"
-    }
-  }
-}
-```
-
-Variables can be passed via command line:
-
-```bash
-bin/addax.sh job.json -p "-Dhost=localhost -Dport=3306"
-```
-
-## Configuration Examples
-
-### Simple File Transfer
-
-```json
-{
-  "job": {
-    "content": [
-      {
-        "reader": {
-          "name": "txtfilereader",
-          "parameter": {
-            "path": "/tmp/input.txt",
-            "encoding": "UTF-8",
-            "column": ["*"],
-            "fieldDelimiter": "\t"
-          }
-        },
-        "writer": {
-          "name": "txtfilewriter",
-          "parameter": {
-            "path": "/tmp/output",
-            "fileName": "result.txt",
-            "encoding": "UTF-8",
-            "fieldDelimiter": "\t"
-          }
-        }
-      }
-    ],
-    "setting": {
-      "speed": {
-        "channel": 1
+      "password": "${password}",
+      "column": ["*"],
+      "connection": {
+        "jdbcUrl": "jdbc:mysql://${host}:3306/${database}",
+        "table": ["users"]
       }
     }
   }
 }
 ```
 
-### Database to Database
-
-```json
-{
-  "job": {
-    "content": [
-      {
-        "reader": {
-          "name": "mysqlreader",
-          "parameter": {
-            "username": "source_user",
-            "password": "source_pass",
-            "column": ["id", "name", "email", "created_time"],
-            "splitPk": "id",
-            "connection": [
-              {
-                "jdbcUrl": "jdbc:mysql://source-host:3306/source_db",
-                "table": ["users"]
-              }
-            ]
-          }
-        },
-        "writer": {
-          "name": "postgresqlwriter",
-          "parameter": {
-            "username": "target_user",
-            "password": "target_pass",
-            "column": ["id", "name", "email", "created_time"],
-            "connection": [
-              {
-                "jdbcUrl": "jdbc:postgresql://target-host:5432/target_db",
-                "table": ["users"]
-              }
-            ]
-          }
-        }
-      }
-    ],
-    "setting": {
-      "speed": {
-        "channel": 5,
-        "byte": 10485760
-      },
-      "errorLimit": {
-        "record": 10,
-        "percentage": 0.1
-      }
-    }
-  }
-}
-```
-
-For plugin-specific configuration details, please refer to the respective plugin documentation in the readerand writer sections.
+For plugin-specific options, refer to the [Plugins Overview](plugins) and the reader and writer sections.

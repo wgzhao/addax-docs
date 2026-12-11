@@ -294,22 +294,13 @@ The `parameter` section under `reader` and `writer` in the task configuration co
 
 ```json
 {
-  "connection": [
-    {
-      "table": ["table_1", "table_2"],
-      "jdbcUrl": [
-        "jdbc:mysql://127.0.0.1:3306/database_1",
-        "jdbc:mysql://127.0.0.2:3306/database_1_slave"
-      ]
-    },
-    {
-      "table": ["table_3", "table_4"],
-      "jdbcUrl": [
-        "jdbc:mysql://127.0.0.3:3306/database_2",
-        "jdbc:mysql://127.0.0.4:3306/database_2_slave"
-      ]
-    }
-  ]
+  "connection": {
+    "table": ["table_1", "table_2"],
+    "jdbcUrl": [
+      "jdbc:mysql://127.0.0.1:3306/database_1",
+      "jdbc:mysql://127.0.0.2:3306/database_1_slave"
+    ]
+  }
 }
 ```
 

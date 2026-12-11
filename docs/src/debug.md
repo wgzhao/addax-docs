@@ -22,7 +22,7 @@
 
 ![setup debug point](/images/debug-1.png)
 
-点击 `IDEA` 的 `Run->Edit Configurations...` 菜单，在弹出的 `Run/Debug Configurations` 窗口，点击左上角的 `+` 按钮，然后选择 选择 `Application` ，在右侧配置框中，填写相关信息如下：
+点击 `IDEA` 的 `Run->Edit Configurations...` 菜单，在弹出的 `Run/Debug Configurations` 窗口，点击左上角的 `+` 按钮，然后选择 `Application` ，在右侧配置框中，填写相关信息如下：
 
 - Name: 调试描述名称，这里可以按照自己喜好填写
 - Run on: 选择 `Local machine`
@@ -71,7 +71,7 @@
 
 ![setup debug point](/images/debug-1.png)
 
-点击 `IDEA` 的 `Run->Edit Configurations...` 菜单，在弹出的 `Run/Debug Configurations` 窗口，点击左上角的 `+` 按钮，然后选择 选择 `Remote JVM Debug` ，在右侧配置框中，填写相关信息如下：
+点击 `IDEA` 的 `Run->Edit Configurations...` 菜单，在弹出的 `Run/Debug Configurations` 窗口，点击左上角的 `+` 按钮，然后选择 `Remote JVM Debug` ，在右侧配置框中，填写相关信息如下：
 
 - Name: 调试描述名称，这里可以按照自己喜好填写
 - Configuration:

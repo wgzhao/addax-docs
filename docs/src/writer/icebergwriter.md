@@ -390,14 +390,12 @@ s3 或者 minio hadoop catalog例子
             "username": "root",
             "password": "root",
             "column": ["*"],
-            "connection": [
-              {
-                "querySql": ["select 1+0 id  ,now() ts1,'test1' as name"],
-                "jdbcUrl": [
-                  "jdbc:mysql://localhost:3306/ruoyi_vue_camunda?allowPublicKeyRetrieval=true"
-                ]
-              }
-            ],
+            "connection": {
+              "querySql": ["select 1+0 id  ,now() ts1,'test1' as name"],
+              "jdbcUrl": [
+                "jdbc:mysql://localhost:3306/ruoyi_vue_camunda?allowPublicKeyRetrieval=true"
+              ]
+            },
             "fetchSize": 1024
           }
         },
@@ -446,16 +444,14 @@ hdfs hadoop catalog例子
             "username": "root",
             "password": "root",
             "column": ["*"],
-            "connection": [
-              {
-                "querySql": [
-                  "select 1+0 id  ,now() ts1,CAST(1.2 AS DECIMAL(12,2)) dec1,true bool1,'{\"a\":\"1\"}' map1,now() date1,1.3 float1,1.4 double1,'a,b,c' array1,'test1' as name"
-                ],
-                "jdbcUrl": [
-                  "jdbc:mysql://localhost:3306/ruoyi_vue_camunda?allowPublicKeyRetrieval=true"
-                ]
-              }
-            ],
+            "connection": {
+              "querySql": [
+                "select 1+0 id  ,now() ts1,CAST(1.2 AS DECIMAL(12,2)) dec1,true bool1,'{\"a\":\"1\"}' map1,now() date1,1.3 float1,1.4 double1,'a,b,c' array1,'test1' as name"
+              ],
+              "jdbcUrl": [
+                "jdbc:mysql://localhost:3306/ruoyi_vue_camunda?allowPublicKeyRetrieval=true"
+              ]
+            },
             "fetchSize": 1024
           }
         },
@@ -521,16 +517,14 @@ hive catalog例子
             "username": "root",
             "password": "root",
             "column": ["*"],
-            "connection": [
-              {
-                "querySql": [
-                  "select 1+0 id  ,now() ts1,CAST(1.2 AS DECIMAL(12,2)) dec1,true bool1,'{\"a\":\"1\"}' map1,now() date1,1.3 float1,1.4 double1,'a,b,c' array1,'test1' as name"
-                ],
-                "jdbcUrl": [
-                  "jdbc:mysql://localhost:3306/ruoyi_vue_camunda?allowPublicKeyRetrieval=true"
-                ]
-              }
-            ],
+            "connection": {
+              "querySql": [
+                "select 1+0 id  ,now() ts1,CAST(1.2 AS DECIMAL(12,2)) dec1,true bool1,'{\"a\":\"1\"}' map1,now() date1,1.3 float1,1.4 double1,'a,b,c' array1,'test1' as name"
+              ],
+              "jdbcUrl": [
+                "jdbc:mysql://localhost:3306/ruoyi_vue_camunda?allowPublicKeyRetrieval=true"
+              ]
+            },
             "fetchSize": 1024
           }
         },

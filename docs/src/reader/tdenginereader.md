@@ -74,15 +74,13 @@ bin/addax.sh job/tdengine2stream.json
 
 ```json
 {
-  "connection": [
-    {
-      "querySql": [
-        "select * from test.meters where ts <'2017-07-14 10:40:02' and  loc='beijing' limit 100"
-      ],
-      "jdbcUrl": ["jdbc:TAOS-RS://127.0.0.1:6041/test"],
-      "driver": "com.taosdata.jdbc.rs.RestfulDriver"
-    }
-  ]
+  "connection": {
+    "querySql": [
+      "select * from test.meters where ts <'2017-07-14 10:40:02' and  loc='beijing' limit 100"
+    ],
+    "jdbcUrl": ["jdbc:TAOS-RS://127.0.0.1:6041/test"],
+    "driver": "com.taosdata.jdbc.rs.RestfulDriver"
+  }
 }
 ```
 

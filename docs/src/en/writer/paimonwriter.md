@@ -370,14 +370,12 @@ S3 or MinIO catalog example
             "username": "root",
             "password": "root",
             "column": ["*"],
-            "connection": [
-              {
-                "querySql": ["select 1+0 id ,'test1' as name"],
-                "jdbcUrl": [
-                  "jdbc:mysql://localhost:3306/ruoyi_vue_camunda?allowPublicKeyRetrieval=true"
-                ]
-              }
-            ],
+            "connection": {
+              "querySql": ["select 1+0 id ,'test1' as name"],
+              "jdbcUrl": [
+                "jdbc:mysql://localhost:3306/ruoyi_vue_camunda?allowPublicKeyRetrieval=true"
+              ]
+            },
             "fetchSize": 1024
           }
         },

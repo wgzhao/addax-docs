@@ -66,13 +66,11 @@ bin/addax.sh job/tdengine2stream.json
 
 ```json
 {
-  "connection": [
-    {
-      "jdbcUrl": "jdbc:TAOS-RS://127.0.0.1:6041/test",
-      "table": ["addax_test"],
-      "driver": "com.taosdata.jdbc.rs.RestfulDriver"
-    }
-  ]
+  "connection": {
+    "jdbcUrl": "jdbc:TAOS-RS://127.0.0.1:6041/test",
+    "table": ["addax_test"],
+    "driver": "com.taosdata.jdbc.rs.RestfulDriver"
+  }
 }
 ```
 

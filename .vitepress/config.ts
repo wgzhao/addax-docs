@@ -99,10 +99,7 @@ const enNav = [
   { text: 'Home', link: '/en/' },
   { text: 'Quickstart', link: '/en/quick-start' },
   { text: 'Docs', link: '/en/introduction' },
-  { text: 'Plugins', items: [
-    { text: 'Reader Plugins', items: enReaderNavItems },
-    { text: 'Writer Plugins', items: enWriterNavItems },
-  ]},
+  { text: 'Plugins', link: '/en/plugins' },
   { component: 'VersionSwitcher' },
 ]
 
@@ -110,23 +107,26 @@ const enSidebar = [
   { text: 'Getting Started', items: [
     { text: 'Introduction', link: '/en/introduction' },
     { text: 'Quick Start', link: '/en/quick-start' },
-    { text: 'Job Setup', link: '/en/job-setup' },
   ]},
-  { text: 'Guides', items: [
-    { text: 'Command Line', link: '/en/commandline' },
+  { text: 'Core Guides', items: [
+    { text: 'Job Configuration', link: '/en/job-setup' },
     { text: 'Job Config Generation', link: '/en/gen' },
-    { text: 'Debug', link: '/en/howto-debug' },
-    { text: 'Encrypt Password', link: '/en/encrypt-password' },
-    { text: 'Stats Report', link: '/en/statistic-report' },
     { text: 'Transformer', link: '/en/transformer' },
-    { text: 'Server', link: '/en/server' },
+    { text: 'Encrypt Password', link: '/en/encrypt-password' },
+  ]},
+  { text: 'Operations', items: [
+    { text: 'Command Line', link: '/en/commandline' },
+    { text: 'HTTP Server', link: '/en/server' },
+    { text: 'Stats Report', link: '/en/statistic-report' },
+  ]},
+  { text: 'Plugins', items: [
+    { text: 'Plugins Overview', link: '/en/plugins' },
+    { text: 'Reader Plugins', collapsed: true, items: enReaderNavItems },
+    { text: 'Writer Plugins', collapsed: true, items: enWriterNavItems },
   ]},
   { text: 'Developer', items: [
     { text: 'Plugin Development', link: '/en/plugin-development' },
-  ]},
-  { text: 'Plugins', items: [
-    { text: 'Reader Plugins', collapsed: true, items: enReaderNavItems },
-    { text: 'Writer Plugins', collapsed: true, items: enWriterNavItems },
+    { text: 'Debugging', link: '/en/debug' },
   ]}
 ]
 
@@ -134,10 +134,7 @@ const zhNav = [
   { text: '首页', link: '/' },
   { text: '快速开始', link: '/quick-start' },
   { text: '文档', link: '/introduction' },
-  { text: '插件', items: [
-    { text: '读取插件', items: zhReaderNavItems },
-    { text: '写入插件', items: zhWriterNavItems },
-  ]},
+  { text: '插件', link: '/plugins' },
   { component: 'VersionSwitcher' },
 ]
 
@@ -145,23 +142,26 @@ const zhSidebar = [
   { text: '入门', items: [
     { text: '简介', link: '/introduction' },
     { text: '快速开始', link: '/quick-start' },
-    { text: '作业配置', link: '/job-setup' },
   ]},
-  { text: '使用指南', items: [
-    { text: '命令行', link: '/commandline' },
+  { text: '核心配置', items: [
+    { text: '作业配置', link: '/job-setup' },
     { text: '作业配置生成', link: '/gen' },
-    { text: '调试', link: '/debug' },
-    { text: '密码加密', link: '/encrypt-password' },
-    { text: '统计报告', link: '/statistic-report' },
     { text: '数据转换', link: '/transformer' },
-    { text: '服务端', link: '/server' },
+    { text: '密码加密', link: '/encrypt-password' },
+  ]},
+  { text: '运行与运维', items: [
+    { text: '命令行', link: '/commandline' },
+    { text: 'HTTP 服务端', link: '/server' },
+    { text: '统计报告', link: '/statistic-report' },
+  ]},
+  { text: '插件参考', items: [
+    { text: '插件总览', link: '/plugins' },
+    { text: '读取插件', collapsed: true, items: zhReaderNavItems },
+    { text: '写入插件', collapsed: true, items: zhWriterNavItems },
   ]},
   { text: '开发者', items: [
     { text: '插件开发', link: '/plugin-development' },
-  ]},
-  { text: '插件列表', items: [
-    { text: '读取插件', collapsed: true, items: zhReaderNavItems },
-    { text: '写入插件', collapsed: true, items: zhWriterNavItems },
+    { text: '源码调试', link: '/debug' },
   ]}
 ]
 
@@ -217,7 +217,7 @@ export default defineVersionedConfig({
     }
   },
   title: SITE_TITLE,
-  description: 'Actively maintained successor to Alibaba DataX — a fast, versatile, open-source ETL tool for 30+ RDBMS and NoSQL data sources',
+  description: 'A fast, versatile, open-source ETL tool for 34+ RDBMS, OLAP, lakehouse, and NoSQL data sources',
   // Vercel already 308-redirects /page.html to /page, so without this the sitemap
   // and every og:url would point at a redirect instead of the served URL.
   cleanUrls: true,
@@ -258,7 +258,7 @@ export default defineVersionedConfig({
       },
       themeConfig: {
         // https://vitepress.dev/reference/default-theme-config
-        logo: {src: '/images/logo.svg', width: 32, height: 32},
+        logo: '/images/logo.svg',
         nav: zhNav,
         sidebar: zhSidebar,
         search: {
@@ -302,7 +302,7 @@ export default defineVersionedConfig({
         },
       },
       themeConfig: {
-        logo: {src: '/images/logo.svg', width: 32, height: 32},
+        logo: '/images/logo.svg',
         nav: enNav,
         sidebar: enSidebar,
         search: { provider: 'local' },

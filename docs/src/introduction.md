@@ -2,9 +2,7 @@
 
 ## 概览
 
-Addax 是阿里开源 [DataX](https://github.com/alibaba/datax) 的活跃维护继任者[^datax]。它是一个快速、通用的开源 ETL 工具，支持 30+ 关系型与非关系型数据源，致力于实现包括关系型数据库(MySQL、Oracle 等)、HDFS、Hive、HBase、FTP 等各种异构数据源之间稳定高效的数据同步。
-
-[^datax]: DataX 官方仓库自 2023 年后已停止更新，详见 [alibaba/datax](https://github.com/alibaba/datax)。
+Addax 最初基于阿里巴巴开源的 [DataX](https://github.com/alibaba/datax) 发展而来。它是一个快速、通用的开源 ETL 工具，支持 30+ 关系型与非关系型数据源，致力于实现包括关系型数据库（MySQL、Oracle 等）、HDFS、Hive、HBase、FTP 等各种异构数据源之间稳定高效的数据同步。
 
 ![addax why new](/images/addax_why_new.png)
 
@@ -144,7 +142,7 @@ task == Schedule ==> taskgroup
 }
 ```
 
-### 强劲地同步性能
+### 强劲的同步性能
 
 每一种读插件都有一种或多种切分策略，都能将作业合理切分成多个 Task 并行执行，单机多线程执行模型可以让速度随并发成线性增长。
 在源端和目的端性能都足够的情况下，单个作业一定可以打满网卡。

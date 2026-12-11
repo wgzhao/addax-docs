@@ -1,257 +1,84 @@
-# Command Line Usage
+# Command Line
 
-Addax provides a simple command-line interface for executing data synchronization jobs.
+This page documents [addax.sh](https://github.com/wgzhao/Addax/blob/master/core/src/main/bin/addax.sh), located under the `bin` directory of your Addax installation.
 
-## Basic Syntax
-
-```bash
-bin/addax.sh [options] job_config_file
-```
-
-## Command Line Options
-
-### `-h, --help`
-
-Display help information and exit.
+## Basic Usage
 
 ```bash
-bin/addax.sh -h
+bin/addax.sh <job_file>
 ```
 
-### `-v, --version`
+`<job_file>` is a JSON job configuration file describing the reader, writer, and optional settings/transformers.
 
-Display version information and exit.
+## Options
 
-```bash
-bin/addax.sh -v
-```
+`addax.sh` supports the following options:
 
-### `-m, --mode`
+- `-h`, `--help`: Show help information and exit.
+- `-v`, `--version`: Show the Addax version and exit.
+- `-l`, `--log`: Specify the log directory or path (defaults to `$ADDAX_HOME/log`).
+- `-d`, `--debug`: Enable remote JVM debugging; see [Debugging](debug).
+- `-L`, `--log-level`: Set the log level (`DEBUG`, `INFO`, `WARN`, `ERROR`; default is `INFO`).
+- `-j`, `--jvm`: Pass custom JVM options (for example, `-j "-Xms1g -Xmx4g"`).
+- `-p`, `--params`: Pass runtime parameters for `${param}` placeholder substitution in the job file.
 
-Set execution mode. Available options:
+### Using `-p` / `--params`
 
-- `standalone`: Standalone mode (default)
-- `local`: Local mode
+Use `-p` (`--params`) to inject runtime values into `${param}` placeholders so a single job template can be reused across environments or business dates.
 
-```bash
-bin/addax.sh -m standalone job.json
-```
-
-### `-j, --jvm`
-
-Set JVM parameters.
-
-```bash
-bin/addax.sh -j "-Xms1g -Xmx4g" job.json
-```
-
-### `-p, --params`
-
-Pass runtime parameters for variable substitution in job configuration.
-
-```bash
-bin/addax.sh -p "-Dhost=localhost -Dport=3306" job.json
-```
-
-### `--reader-plugin`
-
-Display information about a specific reader plugin.
-
-```bash
-bin/addax.sh --reader-plugin mysqlreader
-```
-
-### `--writer-plugin`
-
-Display information about a specific writer plugin.
-
-```bash
-bin/addax.sh --writer-plugin postgresqlwriter
-```
-
-## Usage Examples
-
-### Basic Job Execution
-
-Execute a simple synchronization job:
-
-```bash
-bin/addax.sh job/mysql_to_postgres.json
-```
-
-### Job with Custom JVM Settings
-
-Execute job with custom memory settings:
-
-```bash
-bin/addax.sh -j "-Xms2g -Xmx8g -XX:+UseG1GC" job/large_table_sync.json
-```
-
-### Job with Runtime Parameters
-
-Execute job with variable substitution:
-
-```bash
-bin/addax.sh -p "-Dsource.host=db1.example.com -Dtarget.host=db2.example.com" job/template.json
-```
-
-Where `template.json` contains variables like:
+Example job template:
 
 ```json
 {
   "job": {
-    "content": [
-      {
-        "reader": {
-          "parameter": {
-            "jdbcUrl": "jdbc:mysql://${source.host}:3306/mydb"
+    "setting": {
+      "speed": {
+        "channel": 2
+      }
+    },
+    "content": {
+      "reader": {
+        "name": "mysqlreader",
+        "parameter": {
+          "username": "${username}",
+          "password": "${password}",
+          "column": ["*"],
+          "connection": {
+            "jdbcUrl": "jdbc:mysql://${host}:3306/${db}",
+            "table": ["${table}"]
           }
-        },
-        "writer": {
-          "parameter": {
-            "jdbcUrl": "jdbc:postgresql://${target.host}:5432/mydb"
+        }
+      },
+      "writer": {
+        "name": "mysqlwriter",
+        "parameter": {
+          "username": "${username}",
+          "password": "${password}",
+          "column": ["*"],
+          "connection": {
+            "jdbcUrl": "jdbc:mysql://${target_host}:3306/${db}",
+            "table": ["${table}"]
           }
         }
       }
-    ]
+    }
   }
 }
 ```
 
-### Debug Mode
-
-Run job with debug output:
+Pass the values at runtime:
 
 ```bash
-bin/addax.sh -j "-Daddax.debug=true" job.json
+bin/addax.sh job/test.json -p "-Dusername=root -Dpassword=123456 -Dhost=10.0.0.1 -Dtarget_host=10.0.0.2 -Ddb=ods -Dtable=users"
 ```
 
-### Performance Monitoring
+Date placeholders (`${curr_*}`, `${biz_*}`) are no longer injected implicitly by `addax.sh`, because hard-coding `biz_*` to "yesterday" does not fit trading calendars or backfills. Provide them explicitly from your scheduler instead:
 
-Run job with performance monitoring enabled:
+- When orchestrated by [addax-admin](https://github.com/wgzhao/addax-admin), the scheduler populates these variables for each job's business date (including backfills).
+- When running `addax.sh` directly, pass them via `-p`:
 
 ```bash
-bin/addax.sh -j "-Daddax.monitor=true" job.json
+bin/addax.sh job/test.json -p "-Dbiz_date_short=20250716 -Dcurr_date_short=20250717"
 ```
 
-## Exit Codes
-
-Addax uses the following exit codes:
-
-- `0`: Job completed successfully
-- `1`: Job failed due to configuration error
-- `2`: Job failed due to runtime error
-- `3`: Job killed by user or system
-
-## Configuration Override
-
-You can override configuration settings via command line parameters:
-
-### Override Speed Settings
-
-```bash
-bin/addax.sh -p "-Djob.setting.speed.channel=5" job.json
-```
-
-### Override Error Limits
-
-```bash
-bin/addax.sh -p "-Djob.setting.errorLimit.record=100" job.json
-```
-
-## Plugin Information
-
-### List Available Plugins
-
-```bash
-# List all reader plugins
-bin/addax.sh --reader-plugin
-
-# List all writer plugins
-bin/addax.sh --writer-plugin
-```
-
-### Get Plugin Details
-
-```bash
-# Get MySQL reader details
-bin/addax.sh --reader-plugin mysqlreader
-```
-
-## Get PostgreSQL writer details
-
-```bash
-bin/addax.sh --writer-plugin postgresqlwriter
-```
-
-## Environment Variables
-
-You can set the following environment variables to customize Addax behavior:
-
-### `ADDAX_HOME`
-
-Set the Addax installation directory:
-
-```bash
-export ADDAX_HOME=/opt/addax
-```
-
-### `JAVA_HOME`
-
-Set the Java installation directory:
-
-```bash
-export JAVA_HOME=/usr/lib/jvm/java-8-openjdk
-```
-
-### `ADDAX_OPTS`
-
-Set default JVM options:
-
-```bash
-export ADDAX_OPTS="-Xms1g -Xmx4g"
-```
-
-## Logging Configuration
-
-Addax uses logback for logging. You can customize logging by:
-
-### Setting Log Level
-
-```bash
-bin/addax.sh -j "-Dlogback.configurationFile=conf/logback-debug.xml" job.json
-```
-
-### Custom Log File
-
-```bash
-bin/addax.sh -j "-Daddax.log.file=/var/log/addax/job.log" job.json
-```
-
-## Best Practices
-
-### Resource Management
-
-- Use appropriate JVM heap sizes based on your data volume
-- Monitor memory usage during large data transfers
-- Set reasonable channel numbers based on system capacity
-
-### Error Handling
-
-- Always check exit codes in scripts
-- Set appropriate error limits for your use case
-- Review logs for detailed error information
-
-### Security
-
-- Avoid passing passwords via command line (use configuration files)
-- Use encrypted password files when possible
-- Limit file permissions on configuration files
-
-### Performance
-
-- Test with different channel numbers to find optimal concurrency
-- Use speed limits to prevent overwhelming source/target systems
-- Monitor system resources during execution
-
-For more detailed information about specific plugins and configuration options, please refer to the [job configuration guide](job-setup) and individual plugin documentation.
+Any placeholder that is not supplied remains literal (for example, `${biz_date_short}`).

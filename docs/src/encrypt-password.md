@@ -1,15 +1,25 @@
-# 加密配置文件的中密码
+# 加密配置文件中的密码
 
-默认情况下，配置文件的密码是明文的，这带来了一定的安全隐患，从 `4.0.9` 版本起，我们增加了对配置文件的的密码加密功能。 同时我们提供了一个 `shell` 脚本 `encrypt_password.sh` 来帮助你加密配置文件的密码。
+默认情况下，作业配置文件中的密码是明文存储的，存在一定的安全隐患。从 `4.0.9` 版本起，Addax 支持在配置文件中使用加密密码，并提供了 `bin/encrypt_password.sh` 脚本来生成密文。
 
-假定你的原始密码是 `123456`，你希望在配置文件中使用加密密码配置。 首先执行下面的指令：
+假定原始密码为 `123456`，执行以下命令生成密文：
 
 ```shell
 $ bin/encrypt_password.sh 123456
 The encrypt string is : '${enc:tFd05jnm1mSq+PEK9t/Rgg==}', you can paste it to json file.
 ```
 
-上述结果中的 `tFd05jnm1mSq+PEK9t/Rgg==` 为 `123456` 的密文。 `${enc:` 开头是为了让 `addax` 知道这是一个加密密文。
+其中 `tFd05jnm1mSq+PEK9t/Rgg==` 为 `123456` 对应的密文，`${enc:...}` 前后缀用于标识这是一段加密字符串。
 
-你将上述字符串 `${enc:tFd05jnm1mSq+PEK9t/Rgg==}` 替换你的配置文件中设置密码为 `123456` 的地方即可。
+将结果 `${enc:tFd05jnm1mSq+PEK9t/Rgg==}` 直接填入作业 JSON 的 `password` 字段即可：
 
+```json
+{
+  "username": "root",
+  "password": "${enc:tFd05jnm1mSq+PEK9t/Rgg==}"
+}
+```
+
+::: tip
+使用 [`addax gen`](gen) 生成作业配置时，密码会自动按相同机制加密为 `${enc:...}`，不会在输出文件中留下明文。
+:::
