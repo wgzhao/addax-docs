@@ -1,6 +1,6 @@
 # 插件总览
 
-Addax 内置 **34 个读取插件（Reader）** 与 **34 个写入插件（Writer）**，覆盖关系型数据库、分析型 OLAP、数据湖、NoSQL、文件系统与时序/消息流。任意 Reader 与 Writer 可通过一份 JSON 自由组合。
+Addax 内置 **35 个读取插件（Reader）** 与 **34 个写入插件（Writer）**，覆盖关系型数据库、分析型 OLAP、数据湖、NoSQL、文件系统与时序/消息流。任意 Reader 与 Writer 可通过一份 JSON 自由组合。
 
 ::: tip 通用 JDBC 与对象存储说明
 - **DB2、达梦、人大金仓等标准 JDBC 数据库**可直接使用 [RDBMS Reader](reader/rdbmsreader) / [RDBMS Writer](writer/rdbmswriter)。
@@ -37,7 +37,7 @@ Addax 内置 **34 个读取插件（Reader）** 与 **34 个写入插件（Write
 
 | 数据源 | 读取插件（Reader） | 写入插件（Writer） | 说明 |
 | --- | --- | --- | --- |
-| Apache Iceberg | — | [Iceberg Writer](writer/icebergwriter) | 支持 Hive / REST / Hadoop Catalog |
+| Apache Iceberg | [Iceberg Reader](reader/icebergreader) | [Iceberg Writer](writer/icebergwriter) | 支持 Hadoop / Hive Catalog、快照与增量读取 |
 | Apache Paimon | — | [Paimon Writer](writer/paimonwriter) | 湖仓一体表格式 |
 | Apache Hive | [Hive Reader](reader/hivereader) | — | 写入 HDFS 分区目录可用 HDFS Writer |
 | Apache Kudu | [Kudu Reader](reader/kudureader) | [Kudu Writer](writer/kuduwriter) | 支持高并发扫描与写入 |

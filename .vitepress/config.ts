@@ -18,6 +18,7 @@ const readerPlugins = [
   { path: 'reader/hdfsreader', name: 'HDFS Reader' },
   { path: 'reader/hivereader', name: 'Hive Reader' },
   { path: 'reader/httpreader', name: 'HTTP Reader' },
+  { path: 'reader/icebergreader', name: 'Iceberg Reader' },
   { path: 'reader/influxdb2reader', name: 'InfluxDB 2 Reader' },
   { path: 'reader/iotdbreader', name: 'IoTDB Reader' },
   { path: 'reader/jsonfilereader', name: 'JSON File Reader' },

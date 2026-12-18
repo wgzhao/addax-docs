@@ -1,0 +1,29 @@
+{
+  "job": {
+    "setting": {
+      "speed": {
+        "channel": 1
+      },
+      "errorLimit": {
+        "record": 0
+      }
+    },
+    "content": {
+      "reader": {
+        "name": "icebergreader",
+        "parameter": {
+          "catalogType": "hadoop",
+          "warehouse": "file:///tmp/iceberg",
+          "tableName": "test.test1",
+          "column": ["*"]
+        }
+      },
+      "writer": {
+        "name": "streamwriter",
+        "parameter": {
+          "print": true
+        }
+      }
+    }
+  }
+}
