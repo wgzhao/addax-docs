@@ -3,6 +3,7 @@ import { defineVersionedConfig } from '@viteplus/versions'
 
 const readerPlugins = [
   { path: 'reader/accessreader', name: 'Access Reader' },
+  { path: 'reader/bigqueryreader', name: 'BigQuery Reader' },
   { path: 'reader/cassandrareader', name: 'Cassandra Reader' },
   { path: 'reader/clickhousereader', name: 'ClickHouse Reader' },
   { path: 'reader/databendreader', name: 'Databend Reader' },
@@ -43,6 +44,7 @@ const readerPlugins = [
 
 const writerPlugins = [
   { path: 'writer/accesswriter', name: 'Access Writer' },
+  { path: 'writer/bigquerywriter', name: 'BigQuery Writer' },
   { path: 'writer/cassandrawriter', name: 'Cassandra Writer' },
   { path: 'writer/clickhousewriter', name: 'ClickHouse Writer' },
   { path: 'writer/databendwriter', name: 'Databend Writer' },

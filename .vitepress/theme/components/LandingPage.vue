@@ -243,6 +243,7 @@ const connectors: ConnectorItem[] = [
   { name: 'DBF', logo: 'dbase', category: 'rdbms', mode: 'R/W', slug: 'reader/dbfreader' },
   { name: 'RDBMS (JDBC)', logo: 'db2', category: 'rdbms', mode: 'R/W', slug: 'reader/rdbmsreader' },
   // OLAP
+  { name: 'Google BigQuery', logo: 'bigquery', category: 'olap', mode: 'R/W', slug: 'reader/bigqueryreader' },
   { name: 'ClickHouse', logo: 'clickhouse', category: 'olap', mode: 'R/W', slug: 'reader/clickhousereader' },
   { name: 'Apache Doris', logo: 'doris', category: 'olap', mode: 'R/W', slug: 'reader/dorisreader' },
   { name: 'StarRocks', logo: 'starrocks', category: 'olap', mode: 'W', slug: 'writer/starrockswriter' },
@@ -299,13 +300,13 @@ const copy = computed(() => {
       heroTitle1: '异构数据源，',
       heroTitle2: '一份 JSON 搞定同步',
       heroSub:
-        '快速、通用的开源 ETL 引擎，内置 72 个读写插件，覆盖 35+ 数据库、数据湖与消息流。支持 bin/addax.sh gen 自动探测生成配置，也支持 HTTP 服务端异步调度。',
+        '快速、通用的开源 ETL 引擎，内置 74 个读写插件，覆盖 36+ 数据库、数据湖与消息流。支持 bin/addax.sh gen 自动探测生成配置，也支持 HTTP 服务端异步调度。',
       ctaPrimary: '快速开始',
       ctaSecondary: '查看插件矩阵',
       heroNote: '支持 Docker / 一键脚本 · 无需编写代码 · 开箱即用',
       stats: [
-        { num: '72', label: '内置读写插件' },
-        { num: '35+', label: '支持的数据源' },
+        { num: '74', label: '内置读写插件' },
+        { num: '36+', label: '支持的数据源' },
         { num: '8+ 年', label: '持续活跃维护' },
         { num: '0 代码', label: '声明式 JSON 同步' },
       ],
@@ -314,8 +315,8 @@ const copy = computed(() => {
       features: [
         {
           icon: 'plugin',
-          title: '72 个开箱即用连接器',
-          desc: '覆盖 MySQL、Oracle、ClickHouse、Doris、Iceberg、Delta Lake、Paimon、HDFS、Kafka、Elasticsearch 等主流存储，按需自由组合。',
+          title: '74 个开箱即用连接器',
+          desc: '覆盖 MySQL、Oracle、ClickHouse、BigQuery、Doris、Iceberg、Delta Lake、Paimon、HDFS、Kafka、Elasticsearch 等主流存储，按需自由组合。',
           slug: 'plugins',
           linkText: '浏览插件总览',
         },
@@ -375,13 +376,13 @@ const copy = computed(() => {
     heroTitle1: 'Heterogeneous sources,',
     heroTitle2: 'one JSON to sync them all',
     heroSub:
-      'A fast, versatile open-source ETL engine with 72 built-in reader & writer plugins across 35+ databases, data lakes, and streams. Auto-generate configs with bin/addax.sh gen or submit jobs via HTTP Server.',
+      'A fast, versatile open-source ETL engine with 74 built-in reader & writer plugins across 36+ databases, data lakes, and streams. Auto-generate configs with bin/addax.sh gen or submit jobs via HTTP Server.',
     ctaPrimary: 'Quick Start',
     ctaSecondary: 'Browse Plugins',
     heroNote: 'Docker & one-line installer · Zero code · Ready out of the box',
     stats: [
-      { num: '72', label: 'Reader & writer plugins' },
-      { num: '35+', label: 'Data sources' },
+      { num: '74', label: 'Reader & writer plugins' },
+      { num: '36+', label: 'Data sources' },
       { num: '8+ yrs', label: 'Active maintenance' },
       { num: 'Zero code', label: 'Declarative JSON sync' },
     ],
@@ -390,8 +391,8 @@ const copy = computed(() => {
     features: [
       {
         icon: 'plugin',
-        title: '72 ready-to-use connectors',
-        desc: 'Cover MySQL, Oracle, ClickHouse, Doris, Iceberg, Delta Lake, Paimon, HDFS, Kafka, Elasticsearch, and more — mix and match freely.',
+        title: '74 ready-to-use connectors',
+        desc: 'Cover MySQL, Oracle, ClickHouse, BigQuery, Doris, Iceberg, Delta Lake, Paimon, HDFS, Kafka, Elasticsearch, and more — mix and match freely.',
         slug: 'plugins',
         linkText: 'Browse plugin matrix',
       },

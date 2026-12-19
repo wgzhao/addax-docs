@@ -63,4 +63,4 @@ When you see similar summary output with 0 error records, your first Addax sync 
 
 - Generate ready-to-run database or HDFS job configs automatically with [`bin/addax.sh gen`](gen)
 - Learn full configuration options in [Job Configuration](job-setup)
-- Browse all 72 built-in connectors in [Plugins Overview](plugins)
+- Browse all 74 built-in connectors in [Plugins Overview](plugins)
