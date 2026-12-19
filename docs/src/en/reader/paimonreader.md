@@ -114,4 +114,4 @@ Set `startSnapshotId` and optionally `endSnapshotId` to read incremental changes
 | TIME                              | Date       | nanoseconds are retained for writers that support that precision |
 | TIMESTAMP / TIMESTAMP_LTZ         | Timestamp  | microsecond/nanosecond precision is preserved                    |
 | ARRAY / MAP / MULTISET / ROW      | String     | converted to JSON text                                           |
-| Other unlisted types              | String     | text representation of the value                                 |
+| Other unlisted types (e.g. BLOB, VARIANT, GEOMETRY) | Unsupported | fails with a configuration error (`CONFIG_ERROR`) |

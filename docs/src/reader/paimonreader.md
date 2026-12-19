@@ -114,4 +114,4 @@ bin/addax.sh job/paimon2stream.json
 | TIME                                                   | Date           | 保留纳秒部分（供支持该精度的写入插件使用） |
 | TIMESTAMP / TIMESTAMP_LTZ                              | Timestamp      | 保留微秒/纳秒精度                          |
 | ARRAY / MAP / MULTISET / ROW                           | String         | 转换为 JSON 文本                           |
-| 其它未列出的类型                                       | String         | 按文本表示读取                             |
+| 其它未列出的类型（如 BLOB / VARIANT / GEOMETRY 等）     | 不支持         | 显式报配置错误（`CONFIG_ERROR`）           |
