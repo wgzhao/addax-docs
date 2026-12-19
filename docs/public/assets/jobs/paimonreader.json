@@ -1,0 +1,32 @@
+{
+  "job": {
+    "setting": {
+      "speed": {
+        "channel": 2
+      },
+      "errorLimit": {
+        "record": 0
+      }
+    },
+    "content": {
+      "reader": {
+        "name": "paimonreader",
+        "parameter": {
+          "dbName": "test",
+          "tableName": "test1",
+          "column": ["*"],
+          "paimonConfig": {
+            "warehouse": "file:///tmp/paimon",
+            "metastore": "filesystem"
+          }
+        }
+      },
+      "writer": {
+        "name": "streamwriter",
+        "parameter": {
+          "print": true
+        }
+      }
+    }
+  }
+}
