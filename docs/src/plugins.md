@@ -1,6 +1,6 @@
 # 插件总览
 
-Addax 内置 **36 个读取插件（Reader）** 与 **34 个写入插件（Writer）**，覆盖关系型数据库、分析型 OLAP、数据湖、NoSQL、文件系统与时序/消息流。任意 Reader 与 Writer 可通过一份 JSON 自由组合。
+Addax 内置 **37 个读取插件（Reader）** 与 **35 个写入插件（Writer）**，覆盖关系型数据库、分析型 OLAP、数据湖、NoSQL、文件系统与时序/消息流。任意 Reader 与 Writer 可通过一份 JSON 自由组合。
 
 ::: tip 通用 JDBC 与对象存储说明
 - **DB2、达梦、人大金仓等标准 JDBC 数据库**可直接使用 [RDBMS Reader](reader/rdbmsreader) / [RDBMS Writer](writer/rdbmswriter)。
@@ -38,6 +38,7 @@ Addax 内置 **36 个读取插件（Reader）** 与 **34 个写入插件（Write
 | 数据源 | 读取插件（Reader） | 写入插件（Writer） | 说明 |
 | --- | --- | --- | --- |
 | Apache Iceberg | [Iceberg Reader](reader/icebergreader) | [Iceberg Writer](writer/icebergwriter) | 支持 Hadoop / Hive Catalog、快照与增量读取 |
+| Delta Lake | [Delta Lake Reader](reader/deltalakereader) | [Delta Lake Writer](writer/deltalakewriter) | 基于 Delta Kernel Java，支持表路径直连、Time Travel、Schema 演进与删除向量 |
 | Apache Paimon | [Paimon Reader](reader/paimonreader) | [Paimon Writer](writer/paimonwriter) | 湖仓一体表格式，支持并行分片、快照/Tag 与增量读取 |
 | Apache Hive | [Hive Reader](reader/hivereader) | — | 写入 HDFS 分区目录可用 HDFS Writer |
 | Apache Kudu | [Kudu Reader](reader/kudureader) | [Kudu Writer](writer/kuduwriter) | 支持高并发扫描与写入 |

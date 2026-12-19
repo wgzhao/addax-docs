@@ -1,6 +1,6 @@
 # Plugins Overview
 
-Addax ships with **36 Reader plugins** and **34 Writer plugins**, spanning relational databases, analytical OLAP engines, data lakes, NoSQL stores, file systems, and time-series / streaming platforms. Any Reader can be paired with any Writer through a single JSON job configuration.
+Addax ships with **37 Reader plugins** and **35 Writer plugins**, spanning relational databases, analytical OLAP engines, data lakes, NoSQL stores, file systems, and time-series / streaming platforms. Any Reader can be paired with any Writer through a single JSON job configuration.
 
 ::: tip Generic JDBC & S3-compatible storage
 - **DB2 and other standard JDBC databases** work directly through [RDBMS Reader](reader/rdbmsreader) and [RDBMS Writer](writer/rdbmswriter).
@@ -38,6 +38,7 @@ Addax ships with **36 Reader plugins** and **34 Writer plugins**, spanning relat
 | Data Source | Reader Plugin | Writer Plugin | Notes |
 | --- | --- | --- | --- |
 | Apache Iceberg | [Iceberg Reader](reader/icebergreader) | [Iceberg Writer](writer/icebergwriter) | Supports Hadoop / Hive catalogs, snapshots, and incremental reads |
+| Delta Lake | [Delta Lake Reader](reader/deltalakereader) | [Delta Lake Writer](writer/deltalakewriter) | Powered by Delta Kernel Java; supports direct table paths, Time Travel, schema evolution, and deletion vectors |
 | Apache Paimon | [Paimon Reader](reader/paimonreader) | [Paimon Writer](writer/paimonwriter) | Lakehouse table format; supports parallel splits, snapshots/tags, and incremental reads |
 | Apache Hive | [Hive Reader](reader/hivereader) | — | Write to Hive tables via HDFS Writer |
 | Apache Kudu | [Kudu Reader](reader/kudureader) | [Kudu Writer](writer/kuduwriter) | Parallel scan and write |
