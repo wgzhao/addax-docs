@@ -27,6 +27,7 @@ const readerPlugins = [
   { path: 'reader/mongodbreader', name: 'MongoDB Reader' },
   { path: 'reader/mysqlreader', name: 'MySQL Reader' },
   { path: 'reader/oraclereader', name: 'Oracle Reader' },
+  { path: 'reader/paimonreader', name: 'Paimon Reader' },
   { path: 'reader/postgresqlreader', name: 'PostgreSQL Reader' },
   { path: 'reader/rdbmsreader', name: 'RDBMS Reader' },
   { path: 'reader/redisreader', name: 'Redis Reader' },
