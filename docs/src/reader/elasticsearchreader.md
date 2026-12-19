@@ -27,7 +27,7 @@ bin/addax.sh job/es2stream.json
 
 | 配置项             | 是否必须 | 类型    | 默认值                 | 描述                                                                                       |
 | :----------------- | :------: | ------- | ---------------------- | ------------------------------------------------------------------------------------------ |
-| endpoint           |    是    | string  | 无                     | Elasticsearch / OpenSearch 连接地址，多节点用逗号(`,`)分隔，支持 `http://` 和 `https://`   |
+| endpoint           |    是    | string  | 无                     | Elasticsearch / OpenSearch 连接地址，多节点用逗号(`,`)分隔，支持 `http://` 和 `https://`（禁止在 URL 中嵌入 `user:pass@`，请改用 `username`/`password`） |
 | username           |    否    | string  | `""`                   | HTTP Basic 认证用户名（兼容旧参数 `accessId`）                                             |
 | password           |    否    | string  | `""`                   | HTTP Basic 认证密码（兼容旧参数 `accessKey`）                                              |
 | accessId           |    否    | string  | `""`                   | `username` 的旧版别名                                                                      |
@@ -39,7 +39,7 @@ bin/addax.sh job/es2stream.json
 | column             |    是    | list    | 无                     | 需要读取的字段                                                                             |
 | timeout            |    否    | int     | 60                     | 请求读取超时时间（单位：秒）                                                               |
 | connectTimeout     |    否    | int     | 30                     | HTTP 连接超时时间（单位：秒）                                                              |
-| discovery          |    否    | boolean | false                  | 启用节点发现（通过 `/_nodes/http` 轮询更新节点列表；托管集群返回 403 时自动保留种子地址）  |
+| discovery          |    否    | boolean | false                  | 启用节点发现（通过 `/_nodes/http` 轮询更新节点列表；仅适用于同网段直连场景，不适用于 Docker 端口映射/NAT/SLB 后，403 或空列表时保留种子地址） |
 | compression        |    否    | boolean | true                   | 开启 HTTP 请求/响应 GZIP 压缩                                                              |
 | multiThread        |    否    | boolean | true                   | 是否开启后台线程预取下一个 Scroll 分页                                                     |
 | sslVerify          |    否    | boolean | true                   | HTTPS 时是否校验服务端证书与主机名；自签证书环境可设为 `false` 或配合 `caCert` 使用        |
@@ -54,13 +54,19 @@ bin/addax.sh job/es2stream.json
 | batchSize          |    否    | int     | 1000                   | Scroll / PIT 每页条数，当 `search` 未设置 `size` 时生效                                    |
 | filter             |    否    | string  | `""`                   | 用 OGNL 表达式筛选要读取的文档                                                             |
 
-### scroll 与分页大小
+### scroll / pit 与分页排序稳定性
 
-当搜索体中没有 `size` 时，Elasticsearch 每页只返回 10 条文档。配合 `scroll` 使用
-时，这意味着每 10 条文档就要一次往返请求，因此当搜索体未设置 `size` 时，滚动分页
-使用 `batchSize`(默认 1000) 作为每页条数；搜索体中显式设置的 `size` 始终优先。
-未配置 `scroll` 时不会改动搜索体——一次请求读取索引前若干条是正常用法——此时若搜
+当搜索体中没有 `size` 时，Elasticsearch / OpenSearch 每页只返回 10 条文档。配合 `scroll` 或 `pit` 使用
+时，这意味着每 10 条文档就要一次往返请求，因此当搜索体未设置 `size` 时，分页
+使用 `batchSize`（默认 1000）作为每页条数；搜索体中显式设置的 `size` 始终优先。
+未配置 `scroll` 和 `pit` 时不会改动搜索体——一次请求读取索引前若干条是正常用法——此时若搜
 索体也没有 `size`，任务日志会提示只会读取 10 条文档。
+
+启用 `pit`（Point-in-Time + `search_after`）时：
+
+- 插件会自动兼容 Elasticsearch（`/_pit`）与 OpenSearch（`/_search/point_in_time`），并禁止与 `scroll` 同时配置。
+- `search` 中的 `sort` 支持字符串、单对象或数组形式；在 Elasticsearch 7.10+/8/9 与 OpenSearch 3.3+ 上，插件会自动规范化为数组并在末尾追加 `{"_shard_doc": "asc"}` 作为稳定 tiebreaker（已包含 `_shard_doc` 时不重复追加；若配置了 `_doc`，会自动升级为末尾的 `_shard_doc` 以避免冲突/冗余）。
+- 在不支持 `_shard_doc` 的 OpenSearch 2.x / 3.0–3.2 上，首页遇到 `_shard_doc` 报错时会自动回退并继续分页；若自定义 `sort` 字段存在重复值，建议在 `sort` 中追加一个唯一字段以保证严格排序稳定性。
 
 ### filter
 

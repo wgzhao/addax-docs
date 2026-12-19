@@ -17,7 +17,7 @@ request, and existing index mappings are updated via `/{index}/_mapping`. The le
 
 | Configuration      | Required | Data Type   | Default Value | Description                                                                                                |
 | :----------------- | :------: | ----------- | ------------- | ---------------------------------------------------------------------------------------------------------- |
-| endpoint           |   Yes    | string      | None          | Elasticsearch / OpenSearch endpoint(s), comma-separated for multiple nodes, supports `http://` & `https://` |
+| endpoint           |   Yes    | string      | None          | Elasticsearch / OpenSearch endpoint(s), comma-separated, supports `http://` & `https://` (embedded URL `user:pass@` is rejected; use `username`/`password`) |
 | username           |    No    | string      | Empty         | HTTP Basic auth username (legacy alias: `accessId`)                                                        |
 | password           |    No    | string      | Empty         | HTTP Basic auth password (legacy alias: `accessKey`)                                                       |
 | accessId           |    No    | string      | Empty         | Legacy alias for `username`                                                                                |
@@ -33,7 +33,7 @@ request, and existing index mappings are updated via `/{index}/_mapping`. The le
 | retryIntervalMs    |    No    | long        | 1000          | Initial exponential backoff interval between retries (ms)                                                  |
 | timeout            |    No    | int         | 600000        | Request read timeout in milliseconds (ms)                                                                  |
 | connectTimeout     |    No    | int         | 30000         | HTTP connect timeout in milliseconds (ms)                                                                  |
-| discovery          |    No    | boolean     | false         | Enable node discovery via `/_nodes/http` (falls back to seed endpoints if forbidden)                       |
+| discovery          |    No    | boolean     | false         | Enable `/_nodes/http` node discovery (for direct same-network clusters only — keep `false` behind Docker port mapping, NAT, or SLB; retains seed endpoints on 403/empty) |
 | compression        |    No    | boolean     | true          | Whether to enable HTTP request/response GZIP compression                                                   |
 | multiThread        |    No    | boolean     | true          | Whether to allow concurrent bulk requests (`false` serializes `parallelBulk`)                              |
 | sslVerify          |    No    | boolean     | true          | Verify TLS certificates and hostnames for HTTPS endpoints                                                  |
@@ -91,7 +91,7 @@ either order. Each batch in flight holds up to `batchSize` records in memory.
 
 ## Constraints
 
-- If importing id, data import failures will also retry, re-import will only overwrite, ensuring data consistency
-- If not importing id, it's append_only mode, elasticsearch automatically generates id, speed will improve about 20%, but data cannot be repaired, suitable for log-type data (low precision requirements)
+- When an `id` (`pk`) column is configured, retries and re-runs overwrite the same document id idempotently, guaranteeing data consistency
+- When no `id` is configured (cluster auto-generates `_id`), partial bulk failures retry only the failed items to avoid re-indexing confirmed items, but **transport-level failover or network retries** (e.g. timeouts/connection resets) still provide **at-least-once** delivery and may create duplicate documents. Always configure an `id` column when idempotent writes are required
 - A record whose `pk` value is empty is written without an id: elasticsearch generates one, and the job logs a warning. It used to be written as the document id `null`, which put every such record on that one id
 - The alias is set after the documents are written, and a job fails when it cannot be set: it used to be logged and the job reported success, leaving a reader of the alias on the previous index

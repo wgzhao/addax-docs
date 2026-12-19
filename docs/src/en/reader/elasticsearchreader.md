@@ -27,7 +27,7 @@ The output result is similar to the following (output records are reduced):
 
 | Configuration      | Required | Type    | Default Value          | Description                                                                                                |
 | :----------------- | :------: | ------- | ---------------------- | ---------------------------------------------------------------------------------------------------------- |
-| endpoint           |   Yes    | string  | None                   | Elasticsearch / OpenSearch endpoint(s), comma-separated for multiple nodes, supports `http://` & `https://` |
+| endpoint           |   Yes    | string  | None                   | Elasticsearch / OpenSearch endpoint(s), comma-separated, supports `http://` & `https://` (embedded URL `user:pass@` is rejected; use `username`/`password`) |
 | username           |    No    | string  | `""`                   | HTTP Basic auth username (legacy alias: `accessId`)                                                        |
 | password           |    No    | string  | `""`                   | HTTP Basic auth password (legacy alias: `accessKey`)                                                       |
 | accessId           |    No    | string  | `""`                   | Legacy alias for `username`                                                                                |
@@ -39,7 +39,7 @@ The output result is similar to the following (output records are reduced):
 | column             |   Yes    | list    | None                   | Fields to read                                                                                             |
 | timeout            |    No    | int     | 60                     | Request read timeout (seconds)                                                                             |
 | connectTimeout     |    No    | int     | 30                     | HTTP connect timeout (seconds)                                                                             |
-| discovery          |    No    | boolean | false                  | Enable node discovery via `/_nodes/http` (falls back to seed endpoints if forbidden)                       |
+| discovery          |    No    | boolean | false                  | Enable `/_nodes/http` node discovery (for direct same-network clusters only — keep `false` behind Docker port mapping, NAT, or SLB; retains seed endpoints on 403/empty) |
 | compression        |    No    | boolean | true                   | Enable HTTP request/response GZIP compression                                                              |
 | multiThread        |    No    | boolean | true                   | Enable background scroll page prefetching                                                                  |
 | sslVerify          |    No    | boolean | true                   | Verify TLS certificates and hostnames for HTTPS endpoints                                                  |
@@ -54,14 +54,20 @@ The output result is similar to the following (output records are reduced):
 | batchSize          |    No    | int     | 1000                   | Documents per scroll/PIT page when `search` does not set `size`                                            |
 | filter             |    No    | string  | `""`                   | OGNL expression selecting the documents to read                                                            |
 
-### scroll and the page size
+### scroll / pit, page size, and sort stability
 
-Elasticsearch answers with 10 documents per page when the search body carries no
-`size`. Together with `scroll` that is one round trip per 10 documents, so a scroll
+Elasticsearch and OpenSearch answer with 10 documents per page when the search body carries no
+`size`. Together with `scroll` or `pit` that is one round trip per 10 documents, so a paged search
 without a `size` in the body pages with `batchSize` (1000 by default) instead. A `size`
-in the body always wins. Without `scroll` the body is left untouched -- reading the
+in the body always wins. Without `scroll` or `pit` the body is left untouched -- reading the
 first documents of an index in one request is a legitimate use -- and the job logs a
 warning when it is about to read only 10 of them.
+
+When `pit` (Point-in-Time + `search_after`) is enabled:
+
+- The reader automatically supports both Elasticsearch (`/_pit`) and OpenSearch (`/_search/point_in_time`). `pit` and `scroll` cannot be set together.
+- User-provided `sort` (string, single object, or array) is normalized to an array. On Elasticsearch 7.10+/8/9 and OpenSearch 3.3+, the reader automatically appends `{"_shard_doc": "asc"}` as a deterministic tiebreaker if `_shard_doc` is not already present (and upgrades `_doc` to a trailing `_shard_doc` to avoid conflicts/redundancy).
+- On OpenSearch 2.x / 3.0–3.2 (which do not support `_shard_doc`), the reader detects the HTTP 400 `_shard_doc` rejection on page 1 and falls back automatically. When sorting on a non-unique field on OpenSearch < 3.3, include a unique tiebreaker field in `sort` for strict ordering stability.
 
 ### filter
 

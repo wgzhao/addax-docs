@@ -16,7 +16,7 @@ settings 和 mappings 一次创建，已存在索引的 mappings 通过 `/{index
 
 | 配置项             | 是否必须 | 数据类型    | 默认值   | 描述                                                                                          |
 | :----------------- | :------: | ----------- | -------- | --------------------------------------------------------------------------------------------- |
-| endpoint           |    是    | string      | 无       | Elasticsearch / OpenSearch 连接地址，多节点用逗号(`,`)分隔，支持 `http://` 和 `https://`      |
+| endpoint           |    是    | string      | 无       | Elasticsearch / OpenSearch 连接地址，多节点用逗号(`,`)分隔，支持 `http://` 和 `https://`（禁止在 URL 中嵌入 `user:pass@`，请改用 `username`/`password`） |
 | username           |    否    | string      | 空       | HTTP Basic 认证用户名（兼容旧参数 `accessId`）                                                |
 | password           |    否    | string      | 空       | HTTP Basic 认证密码（兼容旧参数 `accessKey`）                                                 |
 | accessId           |    否    | string      | 空       | `username` 的旧版别名                                                                         |
@@ -32,7 +32,7 @@ settings 和 mappings 一次创建，已存在索引的 mappings 通过 `/{index
 | retryIntervalMs    |    否    | long        | 1000     | 重试指数退避的初始等待间隔（毫秒）                                                            |
 | timeout            |    否    | int         | 600000   | 请求读取超时时间，单位为毫秒(ms)                                                              |
 | connectTimeout     |    否    | int         | 30000    | HTTP 连接超时时间，单位为毫秒(ms)                                                             |
-| discovery          |    否    | boolean     | false    | 启用节点发现（通过 `/_nodes/http` 轮询更新节点列表；托管集群返回 403 时自动保留种子地址）     |
+| discovery          |    否    | boolean     | false    | 启用节点发现（通过 `/_nodes/http` 轮询更新节点列表；仅适用于同网段直连场景，不适用于 Docker 端口映射/NAT/SLB 后，403 或空列表时保留种子地址） |
 | compression        |    否    | boolean     | true     | 是否开启 HTTP 请求/响应 GZIP 压缩                                                             |
 | multiThread        |    否    | boolean     | true     | 是否允许并发发送 bulk 请求（`false` 时 `parallelBulk` 退化为串行）                            |
 | sslVerify          |    否    | boolean     | true     | HTTPS 时是否校验服务端证书与主机名；自签证书环境可设为 `false` 或配合 `caCert` 使用           |
@@ -84,7 +84,7 @@ elasticsearch 建议单次 bulk 控制在 5~15MB，文档较大时应调小该�
 
 ## 约束限制
 
-- 如果导入 id，这样数据导入失败也会重试，重新导入也仅仅是覆盖，保证数据一致性
-- 如果不导入 id，就是 append_only 模式，elasticsearch 自动生成 id，速度会提升 20%左右，但数据无法修复，适合日志型数据(对数据精度要求不高的)
+- 如果导入 id（配置 `pk` / `id` 列），重试或重跑时相同 id 会幂等覆盖，保证数据一致性
+- 如果不导入 id（由集群自动生成 `_id`），写入速度通常更高；bulk 部分失败场景下插件仅会重试失败文档以避免重复，但发生**传输层故障转移或网络超时重试**时仍为 **at-least-once** 语义（可能产生重复文档）。需要严格幂等写入时请务必配置 `id` 列
 - `pk` 列没有值的记录会不带 id 写入，由 elasticsearch 生成 id，并打印一条警告。此前这类记录会以字面量 `null` 作为文档 id，多条这样的记录会互相覆盖
 - 别名在数据写完后设置；设置失败时任务会失败。此前只打日志、任务仍报成功，导致按别名读取的下游继续读到旧索引
