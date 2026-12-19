@@ -1,6 +1,6 @@
 # Plugins Overview
 
-Addax ships with **37 Reader plugins** and **35 Writer plugins**, spanning relational databases, analytical OLAP engines, data lakes, NoSQL stores, file systems, and time-series / streaming platforms. Any Reader can be paired with any Writer through a single JSON job configuration.
+Addax ships with **38 Reader plugins** and **36 Writer plugins**, spanning relational databases, analytical OLAP engines, data lakes, NoSQL stores, file systems, and time-series / streaming platforms. Any Reader can be paired with any Writer through a single JSON job configuration.
 
 ::: tip Generic JDBC & S3-compatible storage
 - **DB2 and other standard JDBC databases** work directly through [RDBMS Reader](reader/rdbmsreader) and [RDBMS Writer](writer/rdbmswriter).
@@ -27,6 +27,7 @@ Addax ships with **37 Reader plugins** and **35 Writer plugins**, spanning relat
 
 | Data Source | Reader Plugin | Writer Plugin | Notes |
 | --- | --- | --- | --- |
+| Google BigQuery | [BigQuery Reader](reader/bigqueryreader) | [BigQuery Writer](writer/bigquerywriter) | Serverless cloud data warehouse; REST Query API reads and batched NDJSON Load Job writes |
 | ClickHouse | [ClickHouse Reader](reader/clickhousereader) | [ClickHouse Writer](writer/clickhousewriter) | High-throughput analytical sync |
 | Apache Doris | [Doris Reader](reader/dorisreader) | [Doris Writer](writer/doriswriter) | Writer uses Stream Load |
 | StarRocks | — | [StarRocks Writer](writer/starrockswriter) | Writer uses Stream Load; read via MySQL Reader |

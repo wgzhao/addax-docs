@@ -1,6 +1,6 @@
 # 插件总览
 
-Addax 内置 **37 个读取插件（Reader）** 与 **35 个写入插件（Writer）**，覆盖关系型数据库、分析型 OLAP、数据湖、NoSQL、文件系统与时序/消息流。任意 Reader 与 Writer 可通过一份 JSON 自由组合。
+Addax 内置 **38 个读取插件（Reader）** 与 **36 个写入插件（Writer）**，覆盖关系型数据库、分析型 OLAP、数据湖、NoSQL、文件系统与时序/消息流。任意 Reader 与 Writer 可通过一份 JSON 自由组合。
 
 ::: tip 通用 JDBC 与对象存储说明
 - **DB2、达梦、人大金仓等标准 JDBC 数据库**可直接使用 [RDBMS Reader](reader/rdbmsreader) / [RDBMS Writer](writer/rdbmswriter)。
@@ -27,6 +27,7 @@ Addax 内置 **37 个读取插件（Reader）** 与 **35 个写入插件（Write
 
 | 数据源 | 读取插件（Reader） | 写入插件（Writer） | 说明 |
 | --- | --- | --- | --- |
+| Google BigQuery | [BigQuery Reader](reader/bigqueryreader) | [BigQuery Writer](writer/bigquerywriter) | 云原生数仓，支持 REST Query API 读取与 NDJSON Load Job 写入 |
 | ClickHouse | [ClickHouse Reader](reader/clickhousereader) | [ClickHouse Writer](writer/clickhousewriter) | 面向高吞吐分析同步 |
 | Apache Doris | [Doris Reader](reader/dorisreader) | [Doris Writer](writer/doriswriter) | 写入支持 Stream Load |
 | StarRocks | — | [StarRocks Writer](writer/starrockswriter) | 写入支持 Stream Load，读取可用 MySQL Reader |
