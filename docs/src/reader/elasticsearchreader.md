@@ -1,6 +1,6 @@
 # ElasticSearchReader
 
-ElasticSearchReader 插件实现了从 [Elasticsearch](https://www.elastic.co/cn/elasticsearch/) 读取索引的功能， 它通过 Elasticsearch 提供的 Rest API （默认端口9200），执行指定的查询语句批量获取数据
+ElasticSearchReader 插件实现了从 [Elasticsearch](https://www.elastic.co/cn/elasticsearch/)（7.x/8.x/9.x）及 [OpenSearch](https://opensearch.org/)（含 AWS OpenSearch）读取索引的功能。它基于标准 HTTP REST API（默认端口 9200），执行指定的查询语句批量获取数据。
 
 ## 示例
 
@@ -25,23 +25,34 @@ bin/addax.sh job/es2stream.json
 
 ## 参数说明
 
-| 配置项      | 是否必须 | 类型    | 默认值                 | 描述                                               |
-| :---------- | :------: | ------- | ---------------------- | -------------------------------------------------- |
-| endpoint    |    是    | string  | 无                     | ElasticSearch的连接地址                            |
-| accessId    |    否    | string  | `""`                   | http auth中的user                                  |
-| accessKey   |    否    | string  | `""`                   | http auth中的password                              |
-| index       |    是    | string  | 无                     | elasticsearch中的index名                           |
-| search      |    是    | list    | `[]`                   | json格式api搜索数据体                              |
-| column      |    是    | list    | 无                     | 需要读取的字段                                     |
-| timeout     |    否    | int     | 60                     | 客户端超时时间(单位：秒)                           |
-| discovery   |    否    | boolean | false                  | 启用节点发现(轮询)并定期更新客户机中的服务器列表   |
-| compression |    否    | boolean | true                   | http请求，开启压缩                                 |
-| multiThread |    否    | boolean | true                   | http请求，是否有多线程                             |
-| searchType  |    否    | string  | `dfs_query_then_fetch` | 搜索类型                                           |
-| headers     |    否    | map     | `{}`                   | http请求头                                         |
-| scroll      |    否    | string  | `""`                   | 滚动分页配置                                       |
-| batchSize   |    否    | int     | 1000                   | 滚动分页每页条数, 当 `search` 未设置 `size` 时生效 |
-| filter      |    否    | string  | `""`                   | 用 OGNL 表达式筛选要读取的文档                     |
+| 配置项             | 是否必须 | 类型    | 默认值                 | 描述                                                                                       |
+| :----------------- | :------: | ------- | ---------------------- | ------------------------------------------------------------------------------------------ |
+| endpoint           |    是    | string  | 无                     | Elasticsearch / OpenSearch 连接地址，多节点用逗号(`,`)分隔，支持 `http://` 和 `https://`   |
+| username           |    否    | string  | `""`                   | HTTP Basic 认证用户名（兼容旧参数 `accessId`）                                             |
+| password           |    否    | string  | `""`                   | HTTP Basic 认证密码（兼容旧参数 `accessKey`）                                              |
+| accessId           |    否    | string  | `""`                   | `username` 的旧版别名                                                                      |
+| accessKey          |    否    | string  | `""`                   | `password` 的旧版别名                                                                      |
+| apiKey             |    否    | string  | `""`                   | Elasticsearch API Key（支持原始 `id:api_key` 或已 Base64 编码的字符串）                    |
+| bearerToken        |    否    | string  | `""`                   | Bearer Token（也可用别名 `token`，适用于 OIDC / JWT / 代理令牌认证）                       |
+| index              |    是    | string  | 无                     | 索引名（支持通配符或多索引逗号分隔）                                                       |
+| search             |    是    | list    | `[]`                   | JSON 格式搜索请求体数组，每个元素对应一个 task                                             |
+| column             |    是    | list    | 无                     | 需要读取的字段                                                                             |
+| timeout            |    否    | int     | 60                     | 请求读取超时时间（单位：秒）                                                               |
+| connectTimeout     |    否    | int     | 30                     | HTTP 连接超时时间（单位：秒）                                                              |
+| discovery          |    否    | boolean | false                  | 启用节点发现（通过 `/_nodes/http` 轮询更新节点列表；托管集群返回 403 时自动保留种子地址）  |
+| compression        |    否    | boolean | true                   | 开启 HTTP 请求/响应 GZIP 压缩                                                              |
+| multiThread        |    否    | boolean | true                   | 是否开启后台线程预取下一个 Scroll 分页                                                     |
+| sslVerify          |    否    | boolean | true                   | HTTPS 时是否校验服务端证书与主机名；自签证书环境可设为 `false` 或配合 `caCert` 使用        |
+| caCert             |    否    | string  | `""`                   | 自定义 CA 证书文件路径（PEM 格式，如 ES 8 的 `http_ca.crt`）                               |
+| truststorePath     |    否    | string  | `""`                   | Java Truststore 文件路径（与 `caCert` 二选一）                                             |
+| truststorePassword |    否    | string  | `""`                   | Java Truststore 密码                                                                       |
+| truststoreType     |    否    | string  | 自动推断               | Java Truststore 类型（如 `PKCS12`、`JKS`）                                                 |
+| searchType         |    否    | string  | `dfs_query_then_fetch` | 搜索类型，支持 `dfs_query_then_fetch` 和 `query_then_fetch`                                |
+| headers            |    否    | map     | `{}`                   | 自定义 HTTP 请求头（会附加到所有请求）                                                     |
+| scroll             |    否    | string  | `""`                   | 滚动分页保活时间（如 `3m`），与 `pit` 互斥                                                 |
+| pit                |    否    | string  | `""`                   | Point-in-Time (`search_after`) 保活时间（如 `1m`），自动兼容 ES `/_pit` 与 OpenSearch PIT |
+| batchSize          |    否    | int     | 1000                   | Scroll / PIT 每页条数，当 `search` 未设置 `size` 时生效                                    |
+| filter             |    否    | string  | `""`                   | 用 OGNL 表达式筛选要读取的文档                                                             |
 
 ### scroll 与分页大小
 
@@ -85,9 +96,7 @@ search 配置项允许配置为满足 Elasticsearch API 查询要求的内容，
 
 ### searchType
 
-searchType 目前支持以下几种：
+Elasticsearch 7+ 及 OpenSearch 仅支持以下两种搜索类型：
 
-- dfs_query_then_fetch
-- query_then_fetch
-- count
-- scan
+- `dfs_query_then_fetch`（默认）
+- `query_then_fetch`

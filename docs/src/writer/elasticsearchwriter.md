@@ -1,13 +1,12 @@
 # ElasticSearch Writer
 
-ElasticSearch Writer 插件用于向 [ElasticSearch](https://www.elastic.co/cn/elastic-stack/) 写入数据。
-其实现是通过 elasticsearch 的 rest api 接口， 批量把据写入 elasticsearch
+ElasticSearch Writer 插件用于向 [Elasticsearch](https://www.elastic.co/cn/elastic-stack/)（7.x/8.x/9.x）及 [OpenSearch](https://opensearch.org/)（含 AWS OpenSearch）批量写入数据，基于标准 HTTP REST API（Bulk NDJSON）实现。
 
 ## 前置条件
 
-Elasticsearch 7.0 及以上。Elasticsearch 从 7.0 起移除了 mapping type：索引连同
+Elasticsearch 7.0 及以上，或 OpenSearch 1.x / 2.x / 3.x。Elasticsearch 从 7.0 起移除了 mapping type：索引连同
 settings 和 mappings 一次创建，已存在索引的 mappings 通过 `/{index}/_mapping`
-更新，不再有 `type` 参数。
+更新，不再需要 `type` 参数（旧配置中若保留 `type` 会打印弃用警告并自动忽略）。
 
 ## 配置样例
 
@@ -15,28 +14,40 @@ settings 和 mappings 一次创建，已存在索引的 mappings 通过 `/{index
 
 ## 参数说明
 
-| 配置项           | 是否必须 | 数据类型    | 默认值 | 描述                                                                  |
-| :--------------- | :------: | ----------- | ------ | --------------------------------------------------------------------- |
-| endpoint         |    是    | string      | 无     | ElasticSearch 的连接地址,如果是集群，则多个地址用逗号(,)分割          |
-| accessId         |    否    | string      | 空     | http auth 中的 user, 默认为空                                         |
-| accessKey        |    否    | string      | 空     | http auth 中的 password                                               |
-| index            |    是    | string      | 无     | index 名                                                              |
-| cleanup          |    否    | boolean     | false  | 是否删除原表                                                          |
-| batchSize        |    否    | int         | 1000   | 每次批量数据的条数                                                    |
-| parallelBulk     |    否    | int         | 1      | 一个任务同时保持在飞的 bulk 请求数                                    |
-| trySize          |    否    | int         | 30     | 失败后重试的次数                                                      |
-| timeout          |    否    | int         | 600000 | 客户端超时时间，单位为毫秒(ms)                                        |
-| discovery        |    否    | boolean     | false  | 启用节点发现将(轮询)并定期更新客户机中的服务器列表                    |
-| compression      |    否    | boolean     | true   | 否是开启 http 请求压缩                                                |
-| multiThread      |    否    | boolean     | true   | 是否开启多线程 http 请求                                              |
-| ignoreWriteError |    否    | boolean     | false  | 重试完所有次数仍失败的批次，为 `true` 时打日志跳过，否则任务失败      |
-| ignoreParseError |    否    | boolean     | true   | 解析数据格式错误时，是否继续写入                                      |
-| alias            |    否    | string      | 无     | 数据导入完成后写入别名                                                |
-| aliasMode        |    否    | string      | append | 数据导入完成后增加别名的模式，append(增加模式), exclusive(只留这一个) |
-| settings         |    否    | map         | 无     | 创建 index 时候的 settings, 与 elasticsearch 官方相同                 |
-| splitter         |    否    | string      | `,`    | 如果插入数据是 array，就使用指定分隔符                                |
-| column           |    是    | `list<map>` | 无     | 文档的字段，见下文                                                    |
-| dynamic          |    否    | boolean     | false  | 不使用 addax 的 mappings，使用 es 自己的自动 mappings                 |
+| 配置项             | 是否必须 | 数据类型    | 默认值   | 描述                                                                                          |
+| :----------------- | :------: | ----------- | -------- | --------------------------------------------------------------------------------------------- |
+| endpoint           |    是    | string      | 无       | Elasticsearch / OpenSearch 连接地址，多节点用逗号(`,`)分隔，支持 `http://` 和 `https://`      |
+| username           |    否    | string      | 空       | HTTP Basic 认证用户名（兼容旧参数 `accessId`）                                                |
+| password           |    否    | string      | 空       | HTTP Basic 认证密码（兼容旧参数 `accessKey`）                                                 |
+| accessId           |    否    | string      | 空       | `username` 的旧版别名                                                                         |
+| accessKey          |    否    | string      | 空       | `password` 的旧版别名                                                                         |
+| apiKey             |    否    | string      | 空       | Elasticsearch API Key（支持原始 `id:api_key` 或已 Base64 编码的字符串）                       |
+| bearerToken        |    否    | string      | 空       | Bearer Token（也可用别名 `token`，适用于 OIDC / JWT / 代理令牌认证）                          |
+| headers            |    否    | map         | `{}`     | 自定义 HTTP 请求头（会附加到所有请求）                                                        |
+| index              |    是    | string      | 无       | index 名                                                                                      |
+| cleanup            |    否    | boolean     | false    | 是否删除原索引                                                                                |
+| batchSize          |    否    | int         | 1000     | 每次批量数据的条数                                                                            |
+| parallelBulk       |    否    | int         | 1        | 一个任务同时保持在飞的 bulk 请求数                                                            |
+| trySize            |    否    | int         | 30       | 可重试异常（429/5xx/网络故障）的最大重试次数；部分失败时仅重试失败文档                        |
+| retryIntervalMs    |    否    | long        | 1000     | 重试指数退避的初始等待间隔（毫秒）                                                            |
+| timeout            |    否    | int         | 600000   | 请求读取超时时间，单位为毫秒(ms)                                                              |
+| connectTimeout     |    否    | int         | 30000    | HTTP 连接超时时间，单位为毫秒(ms)                                                             |
+| discovery          |    否    | boolean     | false    | 启用节点发现（通过 `/_nodes/http` 轮询更新节点列表；托管集群返回 403 时自动保留种子地址）     |
+| compression        |    否    | boolean     | true     | 是否开启 HTTP 请求/响应 GZIP 压缩                                                             |
+| multiThread        |    否    | boolean     | true     | 是否允许并发发送 bulk 请求（`false` 时 `parallelBulk` 退化为串行）                            |
+| sslVerify          |    否    | boolean     | true     | HTTPS 时是否校验服务端证书与主机名；自签证书环境可设为 `false` 或配合 `caCert` 使用           |
+| caCert             |    否    | string      | 空       | 自定义 CA 证书文件路径（PEM 格式，如 ES 8 的 `http_ca.crt`）                                  |
+| truststorePath     |    否    | string      | 空       | Java Truststore 文件路径（与 `caCert` 二选一）                                                |
+| truststorePassword |    否    | string      | 空       | Java Truststore 密码                                                                          |
+| truststoreType     |    否    | string      | 自动推断 | Java Truststore 类型（如 `PKCS12`、`JKS`）                                                    |
+| ignoreWriteError   |    否    | boolean     | false    | 重试完所有次数仍失败的批次，为 `true` 时打日志跳过，否则任务失败                              |
+| ignoreParseError   |    否    | boolean     | true     | 解析数据格式错误（HTTP 400）时是否记脏数据并继续写入；设为 `false` 时立即失败                 |
+| alias              |    否    | string      | 无       | 数据导入完成后写入别名                                                                        |
+| aliasMode          |    否    | string      | append   | 数据导入完成后增加别名的模式，`append`（增加模式）或 `exclusive`（原子切换仅保留当前索引）    |
+| settings           |    否    | map         | 无       | 创建 index 时候的 settings，与 Elasticsearch / OpenSearch 官方一致                            |
+| splitter           |    否    | string      | `,`      | 如果插入数据是 array，就使用指定分隔符                                                        |
+| column             |    是    | `list<map>` | 无       | 文档的字段，见下文                                                                            |
+| dynamic            |    否    | boolean     | false    | 不使用 addax 的 mappings，使用集群自身的自动 mappings                                         |
 
 ### column
 

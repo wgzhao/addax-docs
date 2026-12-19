@@ -1,13 +1,13 @@
 # ElasticSearch Writer
 
-ElasticSearch Writer plugin is used to write data to [ElasticSearch](https://www.elastic.co/cn/elastic-stack/).
-It is implemented through elasticsearch's rest api interface, writing data to elasticsearch in batches.
+ElasticSearch Writer plugin writes data in batches to [Elasticsearch](https://www.elastic.co/elastic-stack/) (7.x/8.x/9.x) and [OpenSearch](https://opensearch.org/) (including AWS OpenSearch) through standard HTTP Bulk REST APIs.
 
 ## Requirements
 
-Elasticsearch 7.0 or later. Elasticsearch removed the mapping type in 7.0: the index is
-created with its settings and mappings in one request, and the mappings of an index that
-already exists are put at `/{index}/_mapping`. There is no `type` parameter any more.
+Elasticsearch 7.0 or later, or OpenSearch 1.x / 2.x / 3.x. Mapping types were removed in
+Elasticsearch 7.0: the index is created with its settings and typeless mappings in one
+request, and existing index mappings are updated via `/{index}/_mapping`. The legacy
+`type` parameter is ignored with a deprecation warning if still present in old jobs.
 
 ## Configuration Example
 
@@ -15,28 +15,40 @@ already exists are put at `/{index}/_mapping`. There is no `type` parameter any 
 
 ## Parameters
 
-| Configuration    | Required | Data Type   | Default Value | Description                                                                                              |
-| :--------------- | :------: | ----------- | ------------- | -------------------------------------------------------------------------------------------------------- |
-| endpoint         |   Yes    | string      | None          | ElasticSearch connection address, if cluster, multiple addresses separated by comma (,)                  |
-| accessId         |    No    | string      | Empty         | User in http auth, default is empty                                                                      |
-| accessKey        |    No    | string      | Empty         | Password in http auth                                                                                    |
-| index            |   Yes    | string      | None          | Index name                                                                                               |
-| cleanup          |    No    | boolean     | false         | Whether to delete original table                                                                         |
-| batchSize        |    No    | int         | 1000          | Number of records in each batch                                                                          |
-| parallelBulk     |    No    | int         | 1             | Number of bulk requests a single task keeps in flight at the same time                                    |
-| trySize          |    No    | int         | 30            | Number of retries after failure                                                                          |
-| timeout          |    No    | int         | 600000        | Client timeout in milliseconds (ms)                                                                      |
-| discovery        |    No    | boolean     | false         | Enable node discovery (polling) and periodically update server list in client                            |
-| compression      |    No    | boolean     | true          | Whether to enable http request compression                                                               |
-| multiThread      |    No    | boolean     | true          | Whether to enable multi-threaded http requests                                                           |
-| ignoreWriteError |    No    | boolean     | false         | A batch that failed after every retry is skipped with a warning when `true`, and fails the job otherwise |
-| ignoreParseError |    No    | boolean     | true          | Whether to continue writing when data format parsing error occurs                                        |
-| alias            |    No    | string      | None          | Alias to write after data import is completed                                                            |
-| aliasMode        |    No    | string      | append        | Mode for adding alias after data import completion, append (add mode), exclusive (keep only this one)    |
-| settings         |    No    | map         | None          | Settings when creating index, same as elasticsearch official                                             |
-| splitter         |    No    | string      | `,`           | If inserted data is array, use specified delimiter                                                       |
-| column           |   Yes    | `list<map>` | None          | Fields of the document, see below                                                                        |
-| dynamic          |    No    | boolean     | false         | Don't use addax mappings, use es's own automatic mappings                                                |
+| Configuration      | Required | Data Type   | Default Value | Description                                                                                                |
+| :----------------- | :------: | ----------- | ------------- | ---------------------------------------------------------------------------------------------------------- |
+| endpoint           |   Yes    | string      | None          | Elasticsearch / OpenSearch endpoint(s), comma-separated for multiple nodes, supports `http://` & `https://` |
+| username           |    No    | string      | Empty         | HTTP Basic auth username (legacy alias: `accessId`)                                                        |
+| password           |    No    | string      | Empty         | HTTP Basic auth password (legacy alias: `accessKey`)                                                       |
+| accessId           |    No    | string      | Empty         | Legacy alias for `username`                                                                                |
+| accessKey          |    No    | string      | Empty         | Legacy alias for `password`                                                                                |
+| apiKey             |    No    | string      | Empty         | Elasticsearch API Key (either raw `id:api_key` or base64-encoded)                                          |
+| bearerToken        |    No    | string      | Empty         | Bearer token (alias: `token`, for OIDC / JWT / proxy auth)                                                 |
+| headers            |    No    | map         | `{}`          | Custom HTTP headers sent on every request                                                                  |
+| index              |   Yes    | string      | None          | Index name                                                                                                 |
+| cleanup            |    No    | boolean     | false         | Whether to delete an existing index before writing                                                         |
+| batchSize          |    No    | int         | 1000          | Number of records in each bulk batch                                                                       |
+| parallelBulk       |    No    | int         | 1             | Number of bulk requests a single task keeps in flight at the same time                                     |
+| trySize            |    No    | int         | 30            | Max retry attempts for retryable failures (429/5xx/IO); partial failures retry only failed items           |
+| retryIntervalMs    |    No    | long        | 1000          | Initial exponential backoff interval between retries (ms)                                                  |
+| timeout            |    No    | int         | 600000        | Request read timeout in milliseconds (ms)                                                                  |
+| connectTimeout     |    No    | int         | 30000         | HTTP connect timeout in milliseconds (ms)                                                                  |
+| discovery          |    No    | boolean     | false         | Enable node discovery via `/_nodes/http` (falls back to seed endpoints if forbidden)                       |
+| compression        |    No    | boolean     | true          | Whether to enable HTTP request/response GZIP compression                                                   |
+| multiThread        |    No    | boolean     | true          | Whether to allow concurrent bulk requests (`false` serializes `parallelBulk`)                              |
+| sslVerify          |    No    | boolean     | true          | Verify TLS certificates and hostnames for HTTPS endpoints                                                  |
+| caCert             |    No    | string      | Empty         | Path to a PEM CA certificate file (e.g. ES 8 `http_ca.crt`)                                                |
+| truststorePath     |    No    | string      | Empty         | Path to a Java truststore file (mutually exclusive with `caCert`)                                          |
+| truststorePassword |    No    | string      | Empty         | Password for `truststorePath`                                                                              |
+| truststoreType     |    No    | string      | Auto-detected | Truststore type (e.g. `PKCS12`, `JKS`)                                                                     |
+| ignoreWriteError   |    No    | boolean     | false         | A batch that fails after every retry is skipped with a warning when `true`, and fails the job otherwise    |
+| ignoreParseError   |    No    | boolean     | true          | Collect per-document HTTP 400 parse errors as dirty records (`false` fails fast without retrying)          |
+| alias              |    No    | string      | None          | Alias to point at the target index after writing completes                                                 |
+| aliasMode          |    No    | string      | append        | Alias update mode: `append` (keep existing indices) or `exclusive` (atomically point only at this index)   |
+| settings           |    No    | map         | None          | Index settings when creating an index                                                                      |
+| splitter           |    No    | string      | `,`           | Delimiter used to split string values when `array: true`                                                   |
+| column             |   Yes    | `list<map>` | None          | Fields of the document, see below                                                                          |
+| dynamic            |    No    | boolean     | false         | Skip Addax mappings and rely on cluster dynamic mapping                                                    |
 
 ### column
 

@@ -1,6 +1,6 @@
 # ElasticSearchReader
 
-ElasticSearchReader plugin implements the functionality of reading indexes from [Elasticsearch](https://www.elastic.co/cn/elasticsearch/). It uses the Rest API provided by Elasticsearch (default port 9200) to execute specified query statements and batch retrieve data.
+ElasticSearchReader plugin reads data from [Elasticsearch](https://www.elastic.co/elasticsearch/) (7.x/8.x/9.x) and [OpenSearch](https://opensearch.org/) (including AWS OpenSearch) via standard HTTP REST APIs (default port 9200).
 
 ## Example
 
@@ -25,23 +25,34 @@ The output result is similar to the following (output records are reduced):
 
 ## Parameters
 
-| Configuration | Required | Type    | Default Value          | Description                                                                   |
-| :------------ | :------: | ------- | ---------------------- | ----------------------------------------------------------------------------- |
-| endpoint      |   Yes    | string  | None                   | ElasticSearch connection address                                              |
-| accessId      |    No    | string  | `""`                   | User in http auth                                                             |
-| accessKey     |    No    | string  | `""`                   | Password in http auth                                                         |
-| index         |   Yes    | string  | None                   | Index name in elasticsearch                                                   |
-| search        |   Yes    | list    | `[]`                   | JSON format API search data body                                              |
-| column        |   Yes    | list    | None                   | Fields to be read                                                             |
-| timeout       |    No    | int     | 60                     | Client timeout (unit: seconds)                                                |
-| discovery     |    No    | boolean | false                  | Enable node discovery (polling) and periodically update server list in client |
-| compression   |    No    | boolean | true                   | HTTP request, enable compression                                              |
-| multiThread   |    No    | boolean | true                   | HTTP request, whether multi-threaded                                          |
-| searchType    |    No    | string  | `dfs_query_then_fetch` | Search type                                                                   |
-| headers       |    No    | map     | `{}`                   | HTTP request headers                                                          |
-| scroll        |    No    | string  | `""`                   | Scroll pagination configuration                                               |
-| batchSize     |    No    | int     | 1000                   | Documents per scroll page, used when `search` does not set `size`             |
-| filter        |    No    | string  | `""`                   | OGNL expression selecting the documents to read                               |
+| Configuration      | Required | Type    | Default Value          | Description                                                                                                |
+| :----------------- | :------: | ------- | ---------------------- | ---------------------------------------------------------------------------------------------------------- |
+| endpoint           |   Yes    | string  | None                   | Elasticsearch / OpenSearch endpoint(s), comma-separated for multiple nodes, supports `http://` & `https://` |
+| username           |    No    | string  | `""`                   | HTTP Basic auth username (legacy alias: `accessId`)                                                        |
+| password           |    No    | string  | `""`                   | HTTP Basic auth password (legacy alias: `accessKey`)                                                       |
+| accessId           |    No    | string  | `""`                   | Legacy alias for `username`                                                                                |
+| accessKey          |    No    | string  | `""`                   | Legacy alias for `password`                                                                                |
+| apiKey             |    No    | string  | `""`                   | Elasticsearch API Key (either raw `id:api_key` or base64-encoded)                                          |
+| bearerToken        |    No    | string  | `""`                   | Bearer token (alias: `token`, for OIDC / JWT / proxy auth)                                                 |
+| index              |   Yes    | string  | None                   | Index name (supports wildcards and comma-separated index names)                                            |
+| search             |   Yes    | list    | `[]`                   | List of JSON search request bodies (one task per entry)                                                    |
+| column             |   Yes    | list    | None                   | Fields to read                                                                                             |
+| timeout            |    No    | int     | 60                     | Request read timeout (seconds)                                                                             |
+| connectTimeout     |    No    | int     | 30                     | HTTP connect timeout (seconds)                                                                             |
+| discovery          |    No    | boolean | false                  | Enable node discovery via `/_nodes/http` (falls back to seed endpoints if forbidden)                       |
+| compression        |    No    | boolean | true                   | Enable HTTP request/response GZIP compression                                                              |
+| multiThread        |    No    | boolean | true                   | Enable background scroll page prefetching                                                                  |
+| sslVerify          |    No    | boolean | true                   | Verify TLS certificates and hostnames for HTTPS endpoints                                                  |
+| caCert             |    No    | string  | `""`                   | Path to a PEM CA certificate file (e.g. ES 8 `http_ca.crt`)                                                |
+| truststorePath     |    No    | string  | `""`                   | Path to a Java truststore file (mutually exclusive with `caCert`)                                          |
+| truststorePassword |    No    | string  | `""`                   | Password for `truststorePath`                                                                              |
+| truststoreType     |    No    | string  | Auto-detected          | Truststore type (e.g. `PKCS12`, `JKS`)                                                                     |
+| searchType         |    No    | string  | `dfs_query_then_fetch` | Search type: `dfs_query_then_fetch` or `query_then_fetch`                                                  |
+| headers            |    No    | map     | `{}`                   | Custom HTTP headers sent on every request                                                                  |
+| scroll             |    No    | string  | `""`                   | Scroll keep-alive duration (e.g. `3m`); mutually exclusive with `pit`                                      |
+| pit                |    No    | string  | `""`                   | Point-in-Time (`search_after`) keep-alive (e.g. `1m`); auto-supports ES `/_pit` and OpenSearch PIT         |
+| batchSize          |    No    | int     | 1000                   | Documents per scroll/PIT page when `search` does not set `size`                                            |
+| filter             |    No    | string  | `""`                   | OGNL expression selecting the documents to read                                                            |
 
 ### scroll and the page size
 
@@ -87,9 +98,7 @@ The search configuration item allows configuration of content that meets Elastic
 
 ### searchType
 
-searchType currently supports the following types:
+Elasticsearch 7+ and OpenSearch support the following search types:
 
-- dfs_query_then_fetch
-- query_then_fetch
-- count
-- scan
+- `dfs_query_then_fetch` (default)
+- `query_then_fetch`
