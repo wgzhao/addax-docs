@@ -30,7 +30,7 @@ bin/addax.sh job/paimon2stream.json
 | tagName             |    No    | string         | None            | Read a specific tag; mutually exclusive with `snapshotId` and `startSnapshotId`/`endSnapshotId`                      |
 | startSnapshotId     |    No    | long           | None            | Start snapshot for an incremental read (exclusive); mutually exclusive with `snapshotId` and `tagName`               |
 | endSnapshotId       |    No    | long           | latest snapshot | End snapshot for an incremental read (inclusive); requires `startSnapshotId`                                         |
-| incrementalScanMode |    No    | string         | `auto`          | Incremental scan mode: `auto`, `delta`, or `changelog`; requires `startSnapshotId`                                   |
+| incrementalScanMode |    No    | string         | `delta`         | Incremental scan mode; batch reads only support `delta`; requires `startSnapshotId`                                  |
 | scanOptions         |    No    | json           | `{}`            | Dynamic Paimon read options passed via `table.copy`, for example `scan.timestamp-millis`                             |
 
 ### Catalog and Authentication
@@ -45,18 +45,18 @@ Example with HDFS and Kerberos authentication:
   "metastore": "filesystem",
   "fs.defaultFS": "hdfs://namenode:8020",
   "hadoop.security.authentication": "kerberos",
-  "hadoop.kerberos.principal": "addax/node1@EXAMPLE.COM",
-  "hadoop.kerberos.keytab": "/etc/security/keytabs/addax.keytab"
+  "kerberosPrincipal": "addax/node1@EXAMPLE.COM",
+  "kerberosKeytabFilePath": "/etc/security/keytabs/addax.keytab"
 }
 ```
 
-When `hadoop.security.authentication` is set to `kerberos`, both `hadoop.kerberos.principal` and `hadoop.kerberos.keytab` are required; missing either fails during initialization.
+When `hadoop.security.authentication` is set to `kerberos`, both `kerberosPrincipal` and `kerberosKeytabFilePath` are required; missing either fails during initialization.
 
 ### Column Projection
 
 - `column` may be `["*"]`, omitted, or an explicit list of column names; explicit columns are emitted in the exact configured order.
 - Column lookup matches exact case first and falls back to case-insensitive matching; unknown column names fail during job initialization.
-- Complex types (`ARRAY`, `MAP`, `MULTISET`, `ROW`) are serialized as JSON strings.
+- Complex types (`ARRAY`, `MAP`, `MULTISET`, `ROW`) are serialized as JSON strings with `null` map values and `ROW` fields preserved; non-string map keys are serialized as JSON string keys.
 
 ### Snapshot and Tag Reads
 
@@ -91,11 +91,8 @@ Set `startSnapshotId` and optionally `endSnapshotId` to read incremental changes
 ```
 
 - `startSnapshotId` is exclusive and `endSnapshotId` is inclusive.
-- When `endSnapshotId` is omitted, the latest snapshot is used; if the table has no snapshots or the latest snapshot is not newer than `startSnapshotId`, the job completes normally with 0 rows.
-- `incrementalScanMode` maps to Paimon's `incremental-between-scan-mode`:
-  - `auto` (default): scans changelog files if the table produces them, otherwise scans delta files;
-  - `delta`: scans newly changed data files in the range;
-  - `changelog`: scans changelog records in the range.
+- When `endSnapshotId` is omitted, the latest snapshot is pinned at job initialization: `startSnapshotId == latest` completes normally with 0 rows, while `startSnapshotId` or `endSnapshotId` exceeding the latest snapshot (or an empty table) fails with a configuration error.
+- Because Addax batch records do not carry retraction semantics, incremental reads always use Paimon's `delta` scan mode (reading newly added data files in the range without merging multiple updates of the same key or reflecting deletes). Any retraction rows (`UPDATE_BEFORE` / `DELETE`) produced by custom `scanOptions` are skipped with a warning log. Use a normal read or `snapshotId` when you need merged latest state with deletes applied.
 - `snapshotId`, `tagName`, and `startSnapshotId`/`endSnapshotId` are mutually exclusive.
 
 ### Empty Tables and Parallel Splits

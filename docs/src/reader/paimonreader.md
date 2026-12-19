@@ -30,7 +30,7 @@ bin/addax.sh job/paimon2stream.json
 | tagName             |    否    | string         | 无       | 读取指定 Tag，与 `snapshotId`、`startSnapshotId`/`endSnapshotId` 互斥                         |
 | startSnapshotId     |    否    | long           | 无       | 增量读取起始快照（不包含该快照），与 `snapshotId`、`tagName` 互斥                             |
 | endSnapshotId       |    否    | long           | 最新快照 | 增量读取结束快照（包含该快照），配置时必须同时配置 `startSnapshotId`                          |
-| incrementalScanMode |    否    | string         | `auto`   | 增量扫描模式，可选 `auto`、`delta`、`changelog`，仅在配置 `startSnapshotId` 时生效            |
+| incrementalScanMode |    否    | string         | `delta`  | 增量扫描模式，批式读取仅支持 `delta`，仅在配置 `startSnapshotId` 时生效                       |
 | scanOptions         |    否    | json           | `{}`     | 透传给 Paimon 表的动态读取选项（通过 `table.copy` 生效），例如 `scan.timestamp-millis`        |
 
 ### Catalog 与认证配置
@@ -45,18 +45,18 @@ bin/addax.sh job/paimon2stream.json
   "metastore": "filesystem",
   "fs.defaultFS": "hdfs://namenode:8020",
   "hadoop.security.authentication": "kerberos",
-  "hadoop.kerberos.principal": "addax/node1@EXAMPLE.COM",
-  "hadoop.kerberos.keytab": "/etc/security/keytabs/addax.keytab"
+  "kerberosPrincipal": "addax/node1@EXAMPLE.COM",
+  "kerberosKeytabFilePath": "/etc/security/keytabs/addax.keytab"
 }
 ```
 
-如果 `hadoop.security.authentication` 设置为 `kerberos`，但缺少 `hadoop.kerberos.principal` 或 `hadoop.kerberos.keytab`，作业会在初始化阶段直接报错。
+如果 `hadoop.security.authentication` 设置为 `kerberos`，但缺少 `kerberosPrincipal` 或 `kerberosKeytabFilePath`，作业会在初始化阶段直接报错。
 
 ### 列裁剪与顺序
 
 - `column` 支持 `["*"]`、省略不填或显式列出列名；显式列名的输出顺序与配置顺序完全一致。
 - 列名优先按精确大小写匹配表结构，未命中时回退到大小写不敏感匹配；列名不存在时会在作业初始化阶段报错。
-- 复杂类型（`ARRAY`、`MAP`、`MULTISET`、`ROW`）整列读取后会序列化为 JSON 字符串输出。
+- 复杂类型（`ARRAY`、`MAP`、`MULTISET`、`ROW`）整列读取后会序列化为 JSON 字符串输出，保留 `null` 字段/键值；非字符串类型的 Map Key 会按 JSON 规范转为字符串键。
 
 ### 快照与标签读取
 
@@ -91,11 +91,8 @@ bin/addax.sh job/paimon2stream.json
 ```
 
 - `startSnapshotId` 为起始快照，**不包含**该快照本身；`endSnapshotId` 为结束快照，**包含**该快照。
-- 未配置 `endSnapshotId` 时，自动取当前最新快照；如果表暂无快照或最新快照不大于 `startSnapshotId`，作业将正常结束并输出 0 行。
-- `incrementalScanMode` 对应 Paimon 的 `incremental-between-scan-mode`：
-  - `auto`（默认）：表开启 changelog 产物时读 changelog，否则读 delta 文件；
-  - `delta`：只读取区间内新增或变更的数据文件；
-  - `changelog`：读取区间内的 changelog 记录。
+- 未配置 `endSnapshotId` 时，作业初始化阶段自动固定当时的最新快照：若 `startSnapshotId == 最新快照`，正常结束并输出 0 行；若 `startSnapshotId` 或 `endSnapshotId` 大于最新快照（或表尚无快照），将直接报配置错误。
+- 由于 Addax 批式记录不包含回撤语义，增量读取固定采用 Paimon 的 `delta` 模式（只读取区间内新增的数据文件，不会合并同一主键的多次更新，也不反映删除记录）；若通过 `scanOptions` 触发了回撤记录（`UPDATE_BEFORE` / `DELETE`），插件会自动跳过并记录告警日志。需要包含合并与删除结果的最新状态时，请使用普通全量读取或 `snapshotId`。
 - `snapshotId`、`tagName`、`startSnapshotId`/`endSnapshotId` 三者互斥，不能同时配置。
 
 ### 空表与并行分片
