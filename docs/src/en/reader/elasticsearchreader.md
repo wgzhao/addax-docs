@@ -50,7 +50,7 @@ The output result is similar to the following (output records are reduced):
 | searchType         |    No    | string  | `dfs_query_then_fetch` | Search type: `dfs_query_then_fetch` or `query_then_fetch`                                                  |
 | headers            |    No    | map     | `{}`                   | Custom HTTP headers sent on every request                                                                  |
 | scroll             |    No    | string  | `""`                   | Scroll keep-alive duration (e.g. `3m`); mutually exclusive with `pit`                                      |
-| pit                |    No    | string  | `""`                   | Point-in-Time (`search_after`) keep-alive (e.g. `1m`); auto-supports ES `/_pit` and OpenSearch PIT         |
+| pit                |    No    | string  | `""`                   | Point-in-Time (`search_after`) keep-alive (e.g. `1m`); requires Elasticsearch 7.10+ or OpenSearch 2.4+ (auto-supports `/_pit` and `/_search/point_in_time`) |
 | batchSize          |    No    | int     | 1000                   | Documents per scroll/PIT page when `search` does not set `size`                                            |
 | filter             |    No    | string  | `""`                   | OGNL expression selecting the documents to read                                                            |
 
@@ -65,9 +65,9 @@ warning when it is about to read only 10 of them.
 
 When `pit` (Point-in-Time + `search_after`) is enabled:
 
-- The reader automatically supports both Elasticsearch (`/_pit`) and OpenSearch (`/_search/point_in_time`). `pit` and `scroll` cannot be set together.
-- User-provided `sort` (string, single object, or array) is normalized to an array. On Elasticsearch 7.10+/8/9 and OpenSearch 3.3+, the reader automatically appends `{"_shard_doc": "asc"}` as a deterministic tiebreaker if `_shard_doc` is not already present (and upgrades `_doc` to a trailing `_shard_doc` to avoid conflicts/redundancy).
-- On OpenSearch 2.x / 3.0–3.2 (which do not support `_shard_doc`), the reader detects the HTTP 400 `_shard_doc` rejection on page 1 and falls back automatically. When sorting on a non-unique field on OpenSearch < 3.3, include a unique tiebreaker field in `sort` for strict ordering stability.
+- **Version requirements**: Requires **Elasticsearch 7.10+** (earlier versions such as 7.8 do not support PIT and return an error) or **OpenSearch 2.4+**. The reader automatically supports both Elasticsearch (`/_pit`) and OpenSearch (`/_search/point_in_time`). `pit` and `scroll` cannot be set together.
+- User-provided `sort` (string, single object, or array) is normalized to an array. On clusters supporting `_shard_doc` (Elasticsearch 7.12+/8/9 and OpenSearch 3.3+), the reader automatically appends `{"_shard_doc": "asc"}` as a deterministic tiebreaker if `_shard_doc` is not already present (and upgrades `_doc` to a trailing `_shard_doc` to avoid conflicts/redundancy).
+- On clusters that support PIT without `_shard_doc` (**Elasticsearch 7.10–7.11** and **OpenSearch 2.4–3.2**), the reader detects the HTTP 400 `_shard_doc` rejection on page 1 and falls back automatically for all pages. When sorting on a non-unique field on those versions, include a unique tiebreaker field in `sort` for strict ordering stability.
 
 ### filter
 

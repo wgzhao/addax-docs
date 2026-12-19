@@ -50,7 +50,7 @@ bin/addax.sh job/es2stream.json
 | searchType         |    否    | string  | `dfs_query_then_fetch` | 搜索类型，支持 `dfs_query_then_fetch` 和 `query_then_fetch`                                |
 | headers            |    否    | map     | `{}`                   | 自定义 HTTP 请求头（会附加到所有请求）                                                     |
 | scroll             |    否    | string  | `""`                   | 滚动分页保活时间（如 `3m`），与 `pit` 互斥                                                 |
-| pit                |    否    | string  | `""`                   | Point-in-Time (`search_after`) 保活时间（如 `1m`），自动兼容 ES `/_pit` 与 OpenSearch PIT |
+| pit                |    否    | string  | `""`                   | Point-in-Time (`search_after`) 保活时间（如 `1m`），需 Elasticsearch 7.10+ 或 OpenSearch 2.4+，自动兼容 `/_pit` 与 `/_search/point_in_time` |
 | batchSize          |    否    | int     | 1000                   | Scroll / PIT 每页条数，当 `search` 未设置 `size` 时生效                                    |
 | filter             |    否    | string  | `""`                   | 用 OGNL 表达式筛选要读取的文档                                                             |
 
@@ -64,9 +64,9 @@ bin/addax.sh job/es2stream.json
 
 启用 `pit`（Point-in-Time + `search_after`）时：
 
-- 插件会自动兼容 Elasticsearch（`/_pit`）与 OpenSearch（`/_search/point_in_time`），并禁止与 `scroll` 同时配置。
-- `search` 中的 `sort` 支持字符串、单对象或数组形式；在 Elasticsearch 7.10+/8/9 与 OpenSearch 3.3+ 上，插件会自动规范化为数组并在末尾追加 `{"_shard_doc": "asc"}` 作为稳定 tiebreaker（已包含 `_shard_doc` 时不重复追加；若配置了 `_doc`，会自动升级为末尾的 `_shard_doc` 以避免冲突/冗余）。
-- 在不支持 `_shard_doc` 的 OpenSearch 2.x / 3.0–3.2 上，首页遇到 `_shard_doc` 报错时会自动回退并继续分页；若自定义 `sort` 字段存在重复值，建议在 `sort` 中追加一个唯一字段以保证严格排序稳定性。
+- **版本要求**：需要 **Elasticsearch 7.10+**（如 7.8 等更早版本不支持 PIT，会返回明确错误）或 **OpenSearch 2.4+**；插件会自动兼容 Elasticsearch（`/_pit`）与 OpenSearch（`/_search/point_in_time`），并禁止与 `scroll` 同时配置。
+- `search` 中的 `sort` 支持字符串、单对象或数组形式；在支持 `_shard_doc` 的集群（Elasticsearch 7.12+/8/9 与 OpenSearch 3.3+）上，插件会自动规范化为数组并在末尾追加 `{"_shard_doc": "asc"}` 作为稳定 tiebreaker（已包含 `_shard_doc` 时不重复追加；若配置了 `_doc`，会自动升级为末尾的 `_shard_doc` 以避免冲突/冗余）。
+- 在支持 PIT 但不支持 `_shard_doc` 的集群（**Elasticsearch 7.10–7.11** 及 **OpenSearch 2.4–3.2**）上，首页遇到 `_shard_doc` 的 400 报错时会自动回退并继续分页；若自定义 `sort` 字段存在重复值，建议在 `sort` 中追加一个唯一字段以保证严格排序稳定性。
 
 ### filter
 
