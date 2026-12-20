@@ -1,0 +1,31 @@
+{
+  "job": {
+    "content": [
+      {
+        "reader": {
+          "name": "bigqueryreader",
+          "parameter": {
+            "projectId": "my-gcp-project",
+            "dataset": "my_dataset",
+            "table": "users",
+            "location": "US",
+            "credentialsFile": "/path/to/service-account.json",
+            "column": ["id", "name", "balance", "active", "created_at"],
+            "where": "active = TRUE"
+          }
+        },
+        "writer": {
+          "name": "streamwriter",
+          "parameter": {
+            "print": true
+          }
+        }
+      }
+    ],
+    "setting": {
+      "speed": {
+        "channel": 1
+      }
+    }
+  }
+}

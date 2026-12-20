@@ -1,0 +1,26 @@
+{
+  "job": {
+    "content": [
+      {
+        "reader": {
+          "name": "deltalakereader",
+          "parameter": {
+            "path": "file:///tmp/delta/users",
+            "column": ["*"]
+          }
+        },
+        "writer": {
+          "name": "streamwriter",
+          "parameter": {
+            "print": true
+          }
+        }
+      }
+    ],
+    "setting": {
+      "speed": {
+        "channel": 2
+      }
+    }
+  }
+}

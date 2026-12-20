@@ -1,0 +1,44 @@
+{
+  "job": {
+    "content": [
+      {
+        "reader": {
+          "name": "txtfilereader",
+          "parameter": {
+            "path": ["/tmp/input/users.csv"],
+            "encoding": "UTF-8",
+            "fieldDelimiter": ",",
+            "column": [
+              { "index": 0, "type": "long" },
+              { "index": 1, "type": "string" },
+              { "index": 2, "type": "double" },
+              { "index": 3, "type": "boolean" },
+              { "index": 4, "type": "date", "format": "yyyy-MM-dd" }
+            ]
+          }
+        },
+        "writer": {
+          "name": "deltalakewriter",
+          "parameter": {
+            "path": "file:///tmp/delta/users",
+            "writeMode": "append",
+            "mergeSchema": false,
+            "partitionColumn": ["active"],
+            "column": [
+              { "name": "id", "type": "long" },
+              { "name": "name", "type": "string" },
+              { "name": "balance", "type": "decimal(10,2)" },
+              { "name": "active", "type": "boolean" },
+              { "name": "signup_date", "type": "date" }
+            ]
+          }
+        }
+      }
+    ],
+    "setting": {
+      "speed": {
+        "channel": 2
+      }
+    }
+  }
+}

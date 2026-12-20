@@ -21,5 +21,5 @@ The encrypt string is : '${enc:tFd05jnm1mSq+PEK9t/Rgg==}', you can paste it to j
 ```
 
 ::: tip
-使用 [`addax gen`](gen) 生成作业配置时，密码会自动按相同机制加密为 `${enc:...}`，不会在输出文件中留下明文。
+使用 [`bin/addax.sh gen`](gen) 生成作业配置时，密码会自动按相同机制加密为 `${enc:...}`，不会在输出文件中留下明文。
 :::
