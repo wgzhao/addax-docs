@@ -43,3 +43,7 @@ Where:
 - numeric means the local file uses a numeric representation, for example `19901219`, with `0` decimal places.
 - logical means the local file text uses a Boolean representation, for example `true` or `false`.
 - Date means the local file text uses a Date representation, for example `2014-12-31`; Date is the Java `Date` type.
+
+::: note Library limitation on historical dates (1582-10-05 to 1582-10-14)
+The underlying `JavaDBF` library only accepts `java.util.Date` for `Date (D)` fields and formats values using a hybrid Julian/Gregorian `GregorianCalendar`. As a result, dates in the Gregorian cutover gap (`1582-10-05` through `1582-10-14`) are shifted forward by 10 days (for example, `1582-10-10` is written as `15821020`). Non-gap pre-1582 dates (`1500-02-28`, `0001-01-01`) and all dates from `1582-10-15` onward are unaffected. This is an upstream `JavaDBF` limitation and will be resolved once the library adds proleptic Gregorian / `LocalDate` support.
+:::

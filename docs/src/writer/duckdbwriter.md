@@ -136,3 +136,7 @@ plugin/writer/duckdbwriter/libs/duckdb_jdbc-<version>-linux_amd64.jar
 Appender 按**目标列的 DuckDB 类型**分派取值：整数列走 `asLong()`、浮点列走 `asDouble()`、DECIMAL 列走 `asBigDecimal()`、文本列走 `asString()`，因此 DECIMAL 目标列不管来源是文本还是数值都能精确落库。
 
 `LIST`、`STRUCT`、`MAP`、`UNION` 等嵌套类型以及 `GEOMETRY` 暂不支持作为写入目标列，遇到时会报错。
+
+::: note 1582-10-05 ~ 1582-10-14 历史日期驱动限制
+Addax 写入 DuckDB 时已直接传递无时区的 `LocalDate` / `LocalDateTime`，但当前 `duckdb_jdbc` 驱动在写入 `TIMESTAMP` 列（`Appender#append(LocalDateTime)` 与 `PreparedStatement#setObject(LocalDateTime)`）时，会将格里高利历切换空洞区间（`1582-10-05` 至 `1582-10-14`）的日期偏移 10 天（例如 `1582-10-10 12:30:45` 会被写入为 `1582-10-20 12:30:45`）。`DATE` 列写入以及非空洞历史日期（如 `1500-02-28`、`0001-01-01`）不受影响；该行为属于上游驱动限制，待 `duckdb_jdbc` 修复后升级依赖即可。
+:::
