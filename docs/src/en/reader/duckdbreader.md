@@ -86,9 +86,13 @@ Set `channel: 1` explicitly. DuckDB has no `splitPk` sharding, so a `channel` ab
 
 `HUGEINT`/`UHUGEINT` are 128 bit integers and `DECIMAL` carries up to 38 significant digits, values a double cannot hold without losing precision. This plugin reads them as **strings**, which transfers them losslessly; the writer parses them back into a numeric type when the target column calls for one.
 
-### About the text rendering of TIME
+### Driver limitation on historical dates (1582-10-05 to 1582-10-14)
 
-Writing a `TIME` column to a text sink can show a value that differs from the stored one by several hours. The text conversion uses the configurable `common.column.timeZone` of `ColumnCast` (default `GMT+8`) rather than the JVM timezone the read used, and every other RDBMS reader behaves the same way. To see the stored value in the text output, align the timezone of the job with that setting.
+::: note
+`DATE` and `TIME` values are rendered directly as timezone-free civil values without being shifted by differences between `common.column.timeZone` and the JVM timezone.
+
+However, the current `duckdb_jdbc` driver shifts `DATE` values that fall in the Gregorian cutover gap (`1582-10-05` through `1582-10-14`) when read via `getObject(LocalDate.class)` (for example, a stored `1582-10-10` is returned as `1582-10-20`). This is an upstream DuckDB JDBC driver limitation; non-gap historical dates such as `1500-02-28` and `0001-01-01` are unaffected, and upgrading `duckdb_jdbc` once fixed upstream will resolve it.
+:::
 
 ## Platform Support
 
