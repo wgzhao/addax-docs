@@ -41,7 +41,7 @@ Save the above configuration file as `job/stream2tdengine.json`
 Run the following command to collect data
 
 ```bash
-bin/addax.sh job/tdengine2stream.json
+bin/addax.sh job/stream2tdengine.json
 ```
 
 The command output is similar to the following:
@@ -76,7 +76,7 @@ So the `connection` in the above configuration should be modified as follows:
 
 ## Type Conversion
 
-Currently, the TDengine Reader supports all TDengine types, as follows
+Currently, the TDengine Writer supports all TDengine types, as follows
 
 | Addax internal type | TDengine data type                        |
 | ------------------- | ----------------------------------------- |

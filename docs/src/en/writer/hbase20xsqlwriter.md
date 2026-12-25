@@ -13,11 +13,11 @@ Support for HBase 1.x was removed in version 6.0.11; this plugin only supports H
 | Configuration          | Required | Data Type | Default Value | Description                                                                                  |
 | ---------------------- | :------: | --------- | ------------- | -------------------------------------------------------------------------------------------- |
 | jdbcUrl                |   Yes    | string    | None          | Phoenix connection address                                                                   |
-| table                  |   Yes    | string    | None          | Name of the table to read                                                                    |
+| table                  |   Yes    | string    | None          | Name of the table to write                                                                    |
 | schema                 |    No    | string    | None          | Schema where the table resides                                                               |
 | batchSize              |    No    | int       | 256           | Maximum number of rows written in one batch                                                  |
 | column                 |    No    | list      | None          | Column names, case-sensitive; Phoenix column names are usually **uppercase**                 |
-| nullMode               |    No    | string    | skip          | How to handle null values read, see details below                                            |
+| nullMode               |    No    | string    | skip          | How to handle null values encountered, see details below                                            |
 | haveKerberos           |    No    | boolean   | false         | Whether to enable Kerberos authentication, true means enabled, false means disabled          |
 | kerberosPrincipal      |    No    | string    | None          | Kerberos credential information, only effective when `havekerberos` is enabled               |
 | kerberosKeytabFilePath |    No    | string    | None          | Absolute path of the Kerberos credential file, only effective when `havekerberos` is enabled |

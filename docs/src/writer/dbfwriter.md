@@ -15,7 +15,7 @@ Dbf Writer 提供了向本地文件写入类dbf格式的一个或者多个表文
 | fileName   |    是    | string      | 无     | 写入的文件名                                              |
 | writeMode  |    是    | string      | 无     | 写入前数据清理处理模式，详见下面描述                      |
 | encoding   |    否    | string      | UTF-8  | 文件编码，比如 `GBK`, `UTF-8`                             |
-| nullFormat |    否    | string      | `\N`   | 定义哪个字符串可以表示为null,                             |
+| nullFormat |    否    | string      | `\N`   | 定义哪个字符串可以表示为 null                             |
 | dateFormat |    否    | string      | 无     | 日期类型的数据序列化到文件中时的格式，例如 `"yyyy-MM-dd"` |
 
 ### writeMode
@@ -40,7 +40,7 @@ Dbf Writer 提供了向本地文件写入类dbf格式的一个或者多个表文
 
 其中：
 
-- numeric 是指本地文件中使用数字类型表示形式，例如 `19901219` ,整形小数位数为 `0`。
+- numeric 是指本地文件中使用数字类型表示形式，例如 `19901219` ,整型小数位数为 `0`。
 - logical 是指本地文件文本中使用Boolean的表示形式，例如 `true`、`false`。
 - Date 是指本地文件文本中使用Date表示形式，例如 `2014-12-31`，Date 是JAVA语言的 Date 类型。
 

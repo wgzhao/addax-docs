@@ -41,7 +41,7 @@ $ bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic test-1
 | :------------ | :------: | --------- | ------------- | ------------------------------------------------------------------------------------------------- |
 | brokerList    |   Yes    | string    | None          | Broker configuration for connecting to the Kafka service; separate multiple brokers with a comma (`,`) |
 | topic         |   Yes    | string    | None          | The topic to write to                                                                             |
-| batchSize     |    No    | int       | 1204          | Sets the Kafka `batch.size` parameter                                                             |
+| batchSize     |    No    | int       | 1024          | Sets the Kafka `batch.size` parameter                                                             |
 | column        |   Yes    | list      | None          | The set of column names in the configured table that need to be synchronized; `*` is not allowed   |
 | properties    |    No    | map       | None          | Other Kafka connection parameters to set                                                          |
 

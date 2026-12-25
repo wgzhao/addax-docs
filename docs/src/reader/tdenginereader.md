@@ -4,7 +4,7 @@ TDengine Reader 插件用于从涛思公司的 [TDengine](https://www.taosdata.c
 
 ## 前置条件
 
-考虑到性能问题，该插件使用了 TDengine 的 JDBC-JNI 驱动， 该驱动直接调用客户端 API（`libtaos.so` 或 `taos.dll`）将写入和查询请求发送到 taosd 实例。因此在使用之前需要配置好动态库链接文件。
+考虑到性能问题，该插件使用了 TDengine 的 JDBC-JNI 驱动，该驱动直接调用客户端 API（`libtaos.so` 或 `taos.dll`）将写入和查询请求发送到 taosd 实例。因此在使用之前需要配置好动态库链接文件。
 
 首先将 `plugin/reader/tdenginereader/libs/libtaos.so.2.0.16.0` 拷贝到 `/usr/lib64` 目录，然后执行下面的命令创建软链接
 
@@ -45,17 +45,17 @@ bin/addax.sh job/tdengine2stream.json
 | jdbcUrl       |    是    | list   | 无     | 对端数据库的JDBC连接信息，注意这里的 `TAOS` 必须大写                                                     |
 | username      |    是    | string | 无     | 数据源的用户名                                                                                           |
 | password      |    否    | string | 无     | 数据源指定用户名的密码                                                                                   |
-| table         |    是    | list   | 无     | 所选取的需要同步的表名,使用JSON数据格式，当配置为多张表时，用户自己需保证多张表是同一表结构              |
-| column        |    是    | list   | 无     | 所配置的表中需要同步的列名集合，详细描述[rdbmreader](rdbmsreader)                                        |
+| table         |    是    | list   | 无     | 所选取的需要同步的表名,使用 JSON 数组格式，当配置为多张表时，用户自己需保证多张表是同一表结构              |
+| column        |    是    | list   | 无     | 所配置的表中需要同步的列名集合，详细描述见 [rdbmsreader](rdbmsreader)                                        |
 | where         |    否    | string | 无     | 针对表的筛选条件                                                                                         |
 | querySql      |    否    | list   | 无     | 使用自定义的SQL而不是指定表来获取数据，当配置了这一项之后，Addax系统就会忽略 `table`，`column`这些配置项 |
-| beginDateTime |    是    | string | 无     | 数据的开始时间，Job迁移从 `begineDateTime` 到 `endDateTime` 的数据，格式为 `yyyy-MM-dd HH:mm:ss`         |
-| endDateTime   |    是    | string | 无     | 数据的结束时间，Job迁移从 `begineDateTime` 到 `endDateTime` 的数据，格式为 `yyyy-MM-dd HH:mm:ss`         |
+| beginDateTime |    是    | string | 无     | 数据的开始时间，Job迁移从 `beginDateTime` 到 `endDateTime` 的数据，格式为 `yyyy-MM-dd HH:mm:ss`         |
+| endDateTime   |    是    | string | 无     | 数据的结束时间，Job迁移从 `beginDateTime` 到 `endDateTime` 的数据，格式为 `yyyy-MM-dd HH:mm:ss`         |
 | splitInterval |    是    | string | 无     | 按照 `splitInterval` 来划分 `task`, 每 `splitInterval` 创建一个 `task`                                   |
 
 ### splitInterval
 
-用来划分 `task`。 例如，`20d` 代表按照每 20 天的数据划分为 1 个 `task`。 可以配置的时间
+用来划分 `task`。例如，`20d` 代表按照每 20 天的数据划分为 1 个 `task`。可以配置的时间单位：
 
 - `d`（天）
 - `h`（小时）
@@ -64,7 +64,7 @@ bin/addax.sh job/tdengine2stream.json
 
 ### 使用 JDBC-RESTful 接口
 
-如果不想依赖本地库，或者没有权限，则可以使用 `JDBC-RESTful` 接口来写入表，相比 JDBC-JNI 而言，配置区别是：
+如果不想依赖本地库，或者没有权限，则可以使用 `JDBC-RESTful` 接口来读取表，相比 JDBC-JNI 而言，配置区别是：
 
 - driverClass 指定为 `com.taosdata.jdbc.rs.RestfulDriver`
 - jdbcUrl 以 `jdbc:TAOS-RS://` 开头；
@@ -99,4 +99,4 @@ TDengine 2.0.16
 
 ## 注意事项
 
-- TDengine JDBC-JNI 驱动和动态库版本要求一一匹配，因此如果你的数据版本并不是 `2.0.16`，则需要同时替换动态库和插件目录中的JDBC驱动
+- TDengine JDBC-JNI 驱动和动态库版本要求一一匹配，因此如果你的数据库版本并不是 `2.0.16`，则需要同时替换动态库和插件目录中的JDBC驱动

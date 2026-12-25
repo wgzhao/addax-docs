@@ -96,7 +96,7 @@ curl 'http://localhost:10601/api/submit?jobName=example-job' \
 }
 ```
 
-任务不存在返回 404，任务已经结束返回 409。
+任务不存在返回 404，任务已结束返回 409。
 
 ## 启动与停止
 

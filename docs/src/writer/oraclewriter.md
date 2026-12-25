@@ -24,7 +24,7 @@ Oracle Writer 插件实现了写入数据到 Oracle 目的表的功能。
 
 ### writeMode
 
-默认情况下， 采取 `insert into` 语法写入 Oracle 表，如果你希望采取主键存在时更新，不存在则写入的方式，也就是 Oracle 的 `merge into` 语法， 可以使用 `update` 模式。假定表的主键为 `id` ,则 `writeMode` 配置方法如下：
+默认情况下，采取 `insert into` 语法写入 Oracle 表，如果你希望采取主键存在时更新，不存在则写入的方式，也就是 Oracle 的 `merge into` 语法，可以使用 `update` 模式。假定表的主键为 `id` ,则 `writeMode` 配置方法如下：
 
 ```json
 "writeMode": "update(id)"

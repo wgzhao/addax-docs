@@ -10,7 +10,7 @@ HDFS Writer provides the ability to write files in formats like `TextFile`, `ORC
 
 | Configuration          | Required | Data Type   | Default Value | Description                                                                                                                |
 | :--------------------- | :------: | ----------- | ------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| path                   |   Yes    | string      | None          | File path to read                                                                                                          |
+| path                   |   Yes    | string      | None          | File path to write                                                                                                          |
 | defaultFS              |   Yes    | string      | None          | Detailed description below                                                                                                 |
 | fileType               |   Yes    | string      | None          | File type, detailed description below                                                                                      |
 | fileName               |   Yes    | string      | None          | Filename to write, used as prefix                                                                                          |

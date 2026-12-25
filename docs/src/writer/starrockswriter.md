@@ -1,10 +1,10 @@
 # StarRocks Writer
 
-StarRocks Writer 插件用于向 [Starrocks](https://www.starrocks.com/zh-CN/index) 数据库以流式方式写入数据。 其实现上是通过访问 Doris http 连接(8030)
+StarRocks Writer 插件用于向 [Starrocks](https://www.starrocks.com/zh-CN/index) 数据库以流式方式写入数据。其实现上是通过访问 StarRocks HTTP 端口（8030）
 ，然后通过 [stream load](https://docs.starrocks.com/zh-cn/main/loading/StreamLoad)
-加载数据到数据中，相比 `insert into` 方式效率要高不少，也是官方推荐的生产环境下的数据加载方式。
+加载数据到数据库中，相比 `insert into` 方式效率要高不少，也是官方推荐的生产环境下的数据加载方式。
 
-StarRocks 是一个兼容 MySQL 协议的数据库后端，因此 Doris 读取可以使用 [MySQLReader](../reader/mysqlreader) 进行访问。
+StarRocks 是一个兼容 MySQL 协议的数据库后端，因此 StarRocks 读取可以使用 [MySQL Reader](../reader/mysqlreader) 进行访问。
 
 ## 示例
 
@@ -23,7 +23,7 @@ DISTRIBUTED BY HASH(siteid) BUCKETS 10
 PROPERTIES("replication_num" = "1");
 ```
 
-下面配置一个从内存读取数据，然后写入到 doris 表的配置文件
+下面配置一个从内存读取数据并写入 StarRocks 表的配置文件
 
 <<<@/public/assets/jobs/starrockswriter.json
 
@@ -52,7 +52,7 @@ bin/addax.sh job/stream2starrocks.json
 ## 类型转换
 
 默认传入的数据均会被转为字符串，并以`\t`作为列分隔符，`\n`作为行分隔符，组成`csv`文件进行StreamLoad导入操作。
-如需更改列分隔符， 则正确配置 `loadProps` 即可：
+如需更改列分隔符，则正确配置 `loadProps` 即可：
 
 ```json
 "loadProps": {
@@ -61,7 +61,7 @@ bin/addax.sh job/stream2starrocks.json
 }
 ```
 
-如需更改导入格式为`json`， 则正确配置 `loadProps` 即可：
+如需更改导入格式为`json`，则正确配置 `loadProps` 即可：
 
 ```json
 "loadProps": {

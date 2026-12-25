@@ -1,12 +1,12 @@
 # ClickHouse Reader
 
-`ClickHouseReader` 插件支持从 [ClickHouse](https://clickhouse.tech)数据库读取数据。
+`ClickHouseReader` 插件支持从 [ClickHouse](https://clickhouse.tech) 数据库读取数据。
 
 ## 示例
 
 ### 表结构及数据信息
 
-假定需要的读取的表的结构以及数据如下：
+假定需要读取的表结构及数据如下：
 
 <<<@/public/assets/sql/clickhouse.sql
 
@@ -45,7 +45,7 @@ bin/addax.sh job/clickhouse2stream.json
 
 | Addax 内部类型 | ClickHouse 数据类型                                                     |
 | -------------- | ----------------------------------------------------------------------- |
-| Long           | Uint8, Uint16, Uint32, Uint64, Int8, Int16, Int32, Int64, Enum8, Enum16 |
+| Long           | UInt8, UInt16, UInt32, UInt64, Int8, Int16, Int32, Int64, Enum8, Enum16 |
 | Double         | Float32, Float64, Decimal                                               |
 | String         | String, FixedString(N)                                                  |
 | Date           | Date, DateTime, DateTime64                                              |

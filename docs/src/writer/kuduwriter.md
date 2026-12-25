@@ -30,7 +30,7 @@ CREATE TABLE kudu.default.users (
 
 ### 运行
 
-执行下下面的命令进行数据采集
+执行下面的命令进行数据采集
 
 ```bash
 bin/addax.sh job/stream2kudu.json

@@ -21,7 +21,7 @@ Execute the `bin/addax.sh kafka2stream.json` command.
 | Configuration   | Required | Data Type | Default Value | Description                                                                                                             |
 | :-------------- | :------: | --------- | ------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | brokerList      |   Yes    | string    | None          | Broker configuration for connecting to kafka service, like `localhost:9092`, multiple brokers separated by commas (`,`) |
-| topic           |   Yes    | string    | None          | Topic to write to                                                                                                       |
+| topic           |   Yes    | string    | None          | Topic to read from                                                                                                       |
 | column          |   Yes    | list      | None          | Collection of column names to be synchronized in the configured table, detailed below                                   |
 | missingKeyValue |    No    | string    | None          | What value to fill when field does not exist, detailed below                                                            |
 | properties      |    No    | map       | None          | Other kafka connection parameters to be set                                                                             |

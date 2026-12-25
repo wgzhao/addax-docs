@@ -1,6 +1,6 @@
 # HBase20 Reader
 
-HBase20 Reader 插件支持从 HBase 2.x 版本读取数据， 其实现方式为 通过 HBase 的 Java 客户端连接远程 HBase 服务，并通过 Scan 方式读取你指定 `rowkey` 范围内的数据。
+HBase20 Reader 插件支持从 HBase 2.x 版本读取数据，其实现方式是通过 HBase 的 Java 客户端连接远程 HBase 服务，并通过 Scan 方式读取你指定 `rowkey` 范围内的数据。
 
 ## 配置
 
@@ -34,7 +34,7 @@ put 'users', 'xiaoming', 'info:company',    'alibaba2', 20200102
 
 ### normal 模式
 
-把HBase中的表，当成普通二维表（横表）进行读取,读取最新版本数据。如：
+把HBase中的表，当成普通二维表（横表）进行读取，读取最新版本数据。如：
 
 ```bash
 hbase(main):017:0> scan 'users'
@@ -56,7 +56,7 @@ ROW           COLUMN+CELL
 
 读取后数据
 
-| rowKey   | addres:city | address:country | address:province | info:age | info:birthday | info:company |
+| rowKey   | address:city | address:country | address:province | info:age | info:birthday | info:company |
 | -------- | ----------- | --------------- | ---------------- | -------- | ------------- | ------------ |
 | lisi     | beijing     | china           | beijing          | 27       | 1987-06-17    | baidu        |
 | xiaoming | hangzhou    | china           | zhejiang         | 29       | 1987-06-17    | alibaba      |
@@ -71,13 +71,13 @@ ROW           COLUMN+CELL
 hbase(main):018:0> scan 'users',{VERSIONS=>5}
 ROW              COLUMN+CELL
  lisi            column=address:city, timestamp=1457101972764, value=beijing
- lisi            column=address:contry, timestamp=1457102773908, value=china
+ lisi            column=address:country, timestamp=1457102773908, value=china
  lisi            column=address:province, timestamp=1457101972736, value=beijing
  lisi            column=info:age, timestamp=1457101972548, value=27
  lisi            column=info:birthday, timestamp=1457101972604, value=1987-06-17
  lisi            column=info:company, timestamp=1457101972653, value=baidu
  xiaoming        column=address:city, timestamp=1457082196082, value=hangzhou
- xiaoming        column=address:contry, timestamp=1457082195729, value=china
+ xiaoming        column=address:country, timestamp=1457082195729, value=china
  xiaoming        column=address:province, timestamp=1457082195773, value=zhejiang
  xiaoming        column=info:age, timestamp=1457082218735, value=29
  xiaoming        column=info:age, timestamp=1457082178630, value=24
@@ -91,13 +91,13 @@ ROW              COLUMN+CELL
 | rowKey   | column:qualifier | timestamp     | value      |
 | -------- | ---------------- | ------------- | ---------- |
 | lisi     | address:city     | 1457101972764 | beijing    |
-| lisi     | address:contry   | 1457102773908 | china      |
+| lisi     | address:country   | 1457102773908 | china      |
 | lisi     | address:province | 1457101972736 | beijing    |
 | lisi     | info:age         | 1457101972548 | 27         |
 | lisi     | info:birthday    | 1457101972604 | 1987-06-17 |
 | lisi     | info:company     | 1457101972653 | beijing    |
 | xiaoming | address:city     | 1457082196082 | hangzhou   |
-| xiaoming | address:contry   | 1457082195729 | china      |
+| xiaoming | address:country   | 1457082195729 | china      |
 | xiaoming | address:province | 1457082195773 | zhejiang   |
 | xiaoming | info:age         | 1457082218735 | 29         |
 | xiaoming | info:age         | 1457082178630 | 24         |
@@ -155,7 +155,7 @@ normal 模式下，对于用户指定Column信息，type必须填写，name/valu
 
 #### multiVersionFixedColumn 模式
 
-`name` 指定读取的 hbase 列，除了 `rowkey` 外，必须为 `列族:列名` 的格式，`type` 指定源数据的类型，`format`指定日期类型的格式 。
+`name` 指定读取的 hbase 列，除了 `rowkey` 外，必须为 `列族:列名` 的格式，`type` 指定源数据的类型，`format` 指定日期类型的格式。
 `multiVersionFixedColumn` 模式下不支持常量列。
 配置格式如下：
 
@@ -182,7 +182,7 @@ normal 模式下，对于用户指定Column信息，type必须填写，name/valu
 
 - `startRowkey`：指定开始 `rowkey`
 - `endRowkey`: 指定结束 `rowkey`
-- `isBinaryRowkey`：指定配置的 `startRowkey` 和 `endRowkey` 转换为`byte[]`时的方式，默认值为false,若为true，则调用`Bytes.toBytesBinary(rowkey)`方法进行转换;若为false：则调用`Bytes.toBytes(rowkey)`
+- `isBinaryRowkey`：指定配置的 `startRowkey` 和 `endRowkey` 转换为`byte[]`时的方式，默认值为 `false`；若为 `true`，则调用 `Bytes.toBytesBinary(rowkey)` 方法转换；若为 `false`，则调用 `Bytes.toBytes(rowkey)`
 
 配置格式如下：
 
