@@ -47,5 +47,9 @@ $ bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic test-1
 
 ## 限制
 
-1. 仅支持 Kafka `1.0` 及以上版本，低于该版本的无法确定是否能写入
+::: warning 协议与版本兼容性变更
+自 Addax `6.5.1` 之后的版本起，内置 `kafka-clients` 已升级至 `4.2.2`（修复 CVE-2026-111108 / CVE-2026-111115）。受 Apache Kafka 4.x 协议清理（KIP-896，移除 `Produce` v0–v2 等旧版线协议及旧消息格式 v0/v1）影响，**最低要求 Kafka Broker `2.1` 及以上版本**，不再支持 Kafka `0.10` / `0.11` / `1.x` / `2.0` 集群；如需连接更早版本集群，请继续使用 Addax `6.5.1` 及以下版本。
+:::
+
+1. 仅支持 Kafka `2.1` 及以上版本（Addax `6.5.1` 及更早版本内置 `kafka-clients 3.x`，可支持更低协议版本）
 2. 当前不支持启用了 `kerberos` 认证的 kafka 服务
