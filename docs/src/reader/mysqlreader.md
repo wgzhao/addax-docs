@@ -34,7 +34,7 @@ bin/addax.sh job/mysql2stream.json
 
 ### driver
 
-当前 Addax 采用的 MySQL JDBC 驱动为 8.0 以上版本，驱动类名使用的 `com.mysql.cj.jdbc.Driver`，而不是 `com.mysql.jdbc.Driver`。 如果你需要采集的 MySQL 服务低于 `5.6`，需要使用到 `Connector/J 5.1` 驱动，则可以采取下面的步骤：
+当前 Addax 采用的 MySQL JDBC 驱动为 8.0 以上版本，驱动类名使用 `com.mysql.cj.jdbc.Driver`，而不是 `com.mysql.jdbc.Driver`。如果你需要采集的 MySQL 服务低于 `5.6`，需要使用到 `Connector/J 5.1` 驱动，则可以采取下面的步骤：
 
 **替换插件内置的驱动**
 
@@ -50,11 +50,11 @@ bin/addax.sh job/mysql2stream.json
 
 ## 类型转换注意事项
 
-- `tinyint(1)` 会视为整形
-- `year` 被视为整形
+- `tinyint(1)` 会被视为整型
+- `year` 会被视为整型
 - `bit(1)` 被视为布尔类型
 - `bit(n)`（n > 1）被视为二进制类型，内容为位值打包后的字节：每 8 位一个字节，高位在前，例如 `bit(3)` 的 `b'101'` 得到单字节 `0x05`
 
 ## 注意事项
 
-1. 在使用 `autoPk` 或者 `splitPk` 时，如果选择的字段类型是字符类型，且该字段设置的 `COLLATE` 为不区分大小写的字符集，比如 `utf8_general_ci` 和 `utf8mb4_general_ci` ，则会出现数据重复的情况。因此需要避免使用不区分大小写的字符集。
+1. 在使用 `autoPk` 或者 `splitPk` 时，如果选择的字段类型是字符类型，且该字段设置的 `COLLATE` 为不区分大小写的字符集，比如 `utf8_general_ci` 和 `utf8mb4_general_ci`，则会出现数据重复的情况。因此需要避免使用不区分大小写的字符集。

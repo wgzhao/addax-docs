@@ -46,7 +46,7 @@ bin/addax.sh job/stream2mysql.json
 
 ### driver
 
-当前采用的 MySQL JDBC 驱动为 8.0 以上版本，驱动类名使用的 `com.mysql.cj.jdbc.Driver`，而不是 `com.mysql.jdbc.Driver`。
+当前采用的 MySQL JDBC 驱动为 8.0 以上版本，驱动类名使用 `com.mysql.cj.jdbc.Driver`，而不是 `com.mysql.jdbc.Driver`。
 如果你需要采集的 MySQL 服务低于 `5.6`，需要使用到 `Connector/J 5.1` 驱动，则可以采取下面的步骤：
 
 1. 替换插件内置的驱动

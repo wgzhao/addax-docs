@@ -8,7 +8,7 @@ Excel Writer 实现了将数据写入到 Excel 文件的功能
 
 <<<@/public/assets/jobs/excelwriter.json
 
-讲上述内容保存为 `job/stream2excel.json`
+将上述内容保存为 `job/stream2excel.json`
 
 执行下面的命令：
 
@@ -37,7 +37,7 @@ bin/addax.sh job/stream2excel.sh
 
 ### header
 
-如果不指定 `header` ，则生成的 Excel 文件没有表头，只有数据。
+如果不指定 `header`，则生成的 Excel 文件没有表头，只有数据。
 注意，插件不关心 header 的数量是否匹配数据中的列数，也就是说表头的列数并不要求和接下来的数据的列数相等。
 
 ## 限制

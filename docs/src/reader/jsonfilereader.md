@@ -42,7 +42,7 @@ JSON File Reader 提供了读取本地文件系统数据存储的能力。
 
 ### column
 
-读取字段列表，type指定源数据的类型，index指定当前列来自于json的指定，语法为 [Jayway JsonPath](https://github.com/json-path/JsonPath) 的语法，value指定当前类型为常量，不从源头文件读取数据，而是根据value值自动生成对应的列。 用户必须指定Column字段信息
+读取字段列表，type指定源数据的类型，index指定当前列来自于json的指定，语法为 [Jayway JsonPath](https://github.com/json-path/JsonPath) 的语法，value指定当前类型为常量，不从源文件读取数据，而是根据 `value` 值自动生成对应的列。用户必须指定 `column` 字段信息。
 
 对于用户指定Column信息，type必须填写，index/value 必须选择其一；不支持的类型会在任务启动阶段报错。
 
@@ -68,7 +68,7 @@ Addax 默认支持每行一个 JSON 对象的格式，即 `singleLine = true`, �
 3. 空行会被跳过，不影响后续行的读取。
 
 如果数据是整个文件是一个 JSON 数组，每个元素是一个 JSON 对象，需要设置 `singleLine` 为 `false`。
-假设上述列子中的数据用下面的格式表示：
+假设上述例子中的数据用下面的格式表示：
 
 ```json
 {

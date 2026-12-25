@@ -15,7 +15,7 @@ FTP Reader 提供了读取远程 FTP/SFTP 文件系统数据存储的能力。
 | protocol          |    是    | string      | 无              | 服务器协议，目前支持传输协议有 `ftp` 和 `sftp`                                |
 | host              |    是    | string      | 无              | 服务器地址                                                                    |
 | port              |    否    | int         | 22/21           | 若传输协议是 `sftp` 协议，默认值是 22；若传输协议是标准 ftp 协议，默认值是 21 |
-| timeout           |    否    | int         | 60000           | 连接 ftp 服务器连接超时时间，单位毫秒(ms)                                     |
+| timeout           |    否    | int         | 60000           | 连接 FTP 服务器的超时时间，单位毫秒(ms)                                     |
 | connectPattern    |    否    | string      | PASV            | 连接模式，仅支持 `PORT`, `PASV` 模式。该参数仅在 ftp 协议时使用               |
 | username          |    是    | string      | 无              | ftp 服务器访问用户名                                                          |
 | password          |    否    | string      | 无              | ftp 服务器访问密码                                                            |
@@ -133,7 +133,7 @@ boolean captureRawRecord = true;
 
 其中：
 
-- Long 是指远程 FTP 文件文本中使用整形的字符串表示形式，例如 "19901219"。
+- Long 是指远程 FTP 文件文本中使用整型的字符串表示形式，例如 "19901219"。
 - Double 是指远程 FTP 文件文本中使用 Double 的字符串表示形式，例如 "3.1415"。
 - Boolean 是指远程 FTP 文件文本中使用 Boolean 的字符串表示形式，例如 "true"、"false"。不区分大小写。
 - Date 是指远程 FTP 文件文本中使用 Date 的字符串表示形式，例如 "2014-12-31"，Date 可以指定 format 格式。

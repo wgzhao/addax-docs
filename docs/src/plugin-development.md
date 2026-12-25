@@ -15,18 +15,18 @@ Addax 运行一个任务的大致流程如下：
 3. 通过 JobContainer 的 `start()` 方法启动
 4. 依次执行 job 的 `preHandler()`、`init()`、`prepare()`、`split()`、`schedule()`、`post()`、`postHandle()` 等方法。
 5. `init()` 方法涉及到根据 configuration 来初始化 reader 和 writer 插件，这里涉及到 jar 包热加载以及调用插件 `init()` 操作方法，同时设置 reader 和 writer 的 configuration 信息
-6. `prepare()` 方法涉及到初始化 reader 和 writer 插件的初始化，通过调用插件的 `prepare()` 方法实现，每个插件都有自己的 jarLoader，通过集成 `URLClassloader` 实现而来
-7. `split()` 方法通过 `adjustChannelNumber()` 方法调整 channel 个数，同时执行 reader 和 writer 最细粒度的切分，需要注意的是，writer 的切分结果要参照 reader 的切分结果，达到切分后数目相等，才能满足 1：1 的通道模型
+6. `prepare()` 方法负责执行 reader 和 writer 插件的准备工作，通过调用插件的 `prepare()` 方法实现，每个插件都有自己的 jarLoader，通过继承 `URLClassLoader` 实现而来
+7. `split()` 方法通过 `adjustChannelNumber()` 方法调整 channel 个数，同时执行 reader 和 writer 最细粒度的切分，需要注意的是，writer 的切分结果要参照 reader 的切分结果，达到切分后数目相等，才能满足 1:1 的通道模型
 8. channel 的计数主要是根据 byte 和 record 的限速来实现的，在 `split()` 的函数中第一步就是计算 channel 的大小
 9. `split()` 方法 reader 插件会根据 channel 的值进行拆分，但是有些 reader 插件可能不会参考 channel 的值，writer 插件会完全根据 reader 的插件 1:1 进行返回
-10. `split()` 方法内部的 `mergeReaderAndWriterTaskConfigs()` 负责合并 reader、writer、以及 transformer 三者关系，生成 task 的配置，并写入内部键 `core.container.taskConfigs`（`job.content` 保持用户配置的形态不变）
+10. `split()` 方法内部的 `mergeReaderAndWriterTaskConfigs()` 负责合并 reader、writer 以及 transformer 的配置，生成 task 的配置，并写入内部键 `core.container.taskConfigs`（`job.content` 保持用户配置的形态不变）
 11. `schedule()` 方法根据 `split()` 拆分生成的 task 配置分配生成 taskGroup 对象：channel 总数除以每个 taskGroup 支持的 channel 数（向上取整）即可得出 taskGroup 的数量
 12. `schedule()` 内部通过 `StandAloneScheduler` 的 `schedule()` 执行，继续执行 `startAllTaskGroup()` 方法创建所有的 TaskGroupContainer 组织相关的 task，TaskGroupContainerRunner 负责运行 TaskGroupContainer 执行分配的 task
 13. `taskGroupContainerExecutorService` 启动固定的线程池用以执行 `TaskGroupContainerRunner` 对象，TaskGroupContainerRunner 的 `run()` 方法调用 `taskGroupContainer.start()` 方法，针对每个 channel 创建一个 TaskExecutor，通过 `taskExecutor.doStart()` 启动任务
 
 ## 插件机制
 
-`Addax` 为了应对不同数据源的差异、同时提供一致地同步原语和扩展能力，采用了 `框架` + `插件` 的模式：
+`Addax` 为了应对不同数据源的差异、同时提供一致的同步原语和扩展能力，采用了 `框架` + `插件` 的模式：
 
 - 插件只需关心数据的读取或者写入本身。
 - 而同步的共性问题，比如：类型转换、性能、统计，则交由框架来处理。
@@ -43,16 +43,16 @@ Addax 运行一个任务的大致流程如下：
 插件开发者不用关心太多，基本只需要关注特定系统读和写，以及自己的代码在逻辑上是怎样被执行的，哪一个方法是在什么时候被调用的。在此之前，需要明确以下概念：
 
 - `Job`: 用以描述从一个源头到一个目的端的同步作业，是数据同步的最小业务单元。比如：从一张 MySQL 的表同步到 PostgreSQL 的一个表。
-- `Task`: 为最性能大化而把 `Job` 拆分得到的最小执行单元。比如：读一张有 1024 个分表的 MySQL 分库分表的 `Job`，拆分成 1024 个读 `Task`，用若干个并发执行。
+- `Task`: 为最大化性能而将 `Job` 拆分得到的最小执行单元。比如：读一张有 1024 个分表的 MySQL 分库分表的 `Job`，拆分成 1024 个读 `Task`，用若干个并发执行。
 - `TaskGroup`: 一组 `Task` 集合。在同一个 `TaskGroupContainer` 执行下的 `Task` 集合称之为 `TaskGroup`
-- `JobContainer`: `Job` 执行器，负责 `Job` 全局拆分、调度、前置语句和后置语句等工作的工作单元。类似 [Yarn][1] 中的 JobTracker
+- `JobContainer`: `Job` 执行器，负责 `Job` 全局拆分、调度、前置语句和后置语句等工作的单元。类似 [Yarn][1] 中的 JobTracker
 - `TaskGroupContainer`: `TaskGroup` 执行器，负责执行一组 `Task` 的工作单元，类似 [Yarn][1] 中的 TaskTracker。
 
-简而言之， `Job`拆分成`Task`，分别在框架提供的容器中执行，插件只需要实现 `Job` 和 `Task` 两部分逻辑。
+简而言之，`Job` 拆分成 `Task`，分别在框架提供的容器中执行，插件只需要实现 `Job` 和 `Task` 两部分逻辑。
 
 ## 编程接口
 
-那么，`Job` 和 `Task` 的逻辑应是怎么对应到具体的代码中的？
+那么，`Job` 和 `Task` 的逻辑应如何对应到具体代码中？
 
 首先，插件必须定义一个外层类，它要扩展 `Reader` 或 `Writer` 抽象类，并以 **public static 嵌套类** 的形式实现各自的 `Job` 和 `Task` 两个内部抽象类，原因见 **加载原理** 一节。以 `Reader` 为例：
 
@@ -190,11 +190,11 @@ classDiagram
   + setTaskPluginCollector(TaskPluginCollector)
  }
  class Reader_Job {
-  + split(init): List<<Configuration>>
+  + split(int): List<Configuration>
  }
 
  class Writer_Job {
-  + split(init): List<<Configuration>>
+  + split(int): List<Configuration>
  }
 
  class Reader_Task {
@@ -230,8 +230,8 @@ classDiagram
 }
 ```
 
-- `name`: 插件名称，大小写敏感。框架根据用户在配置文件中指定的名称来搜寻插件。 **十分重要** 。
-- `class`: 入口类所在的外层类（宿主类）的全限定名称。框架通过反射实例化的是它的两个嵌套类 `Job` 和 `Task`（编译后的类名分别是 `<class>$Job` 和 `<class>$Task`），job 启动时会校验这两个入口类，不满足要求会直接报错退出。**十分重要** 。
+- `name`: 插件名称，大小写敏感。框架根据用户在配置文件中指定的名称来搜寻插件。**十分重要**。
+- `class`: 入口类所在的外层类（宿主类）的全限定名称。框架通过反射实例化的是它的两个嵌套类 `Job` 和 `Task`（编译后的类名分别是 `<class>$Job` 和 `<class>$Task`），job 启动时会校验这两个入口类，不满足要求会直接报错退出。**十分重要**。
 - `description`: 描述信息。
 - `developer`: 开发人员。
 
@@ -273,9 +273,9 @@ mvn package assembly:single
 
 <<<@/public/assets/jobs/pgwriter.json
 
-`Addax` 框架有 `core.json` 配置文件，指定了框架的默认行为。任务的配置里头可以指定框架中已经存在的配置项，而且具有更高的优先级，会覆盖 `core.json` 中的默认值。
+`Addax` 框架有 `core.json` 配置文件，指定了框架的默认行为。任务配置中可以指定框架已有的配置项，而且具有更高的优先级，会覆盖 `core.json` 中的默认值。
 
-配置中`job.content.reader.parameter` 的 `value` 部分会传给 `Reader.Job`；`job.content.writer.parameter` 的 `value` 部分会传给`Writer.Job` ，
+配置中 `job.content.reader.parameter` 的 `value` 部分会传给 `Reader.Job`；`job.content.writer.parameter` 的 `value` 部分会传给 `Writer.Job`，
 `Reader.Job` 和 `Writer.Job` 可以通过 `super.getPluginJobConf()` 来获取。
 
 ### 如何设计配置参数
@@ -308,7 +308,7 @@ mvn package assembly:single
 
 为了简化对 `json` 的操作，`Addax` 提供了简单的 DSL 配合 `Configuration` 类使用。
 
-`Configuration` 提供了常见的 `get`, `带类型get`，`带默认值get`，`set` 等读写配置项的操作，以及 `clone`, `toJSON` 等方法。配置项读写操作都需要传入一个 `path` 做为参数， 这个 `path` 就是 `Addax` 定义的 DSL。语法有两条：
+`Configuration` 提供了常见的 `get`, `带类型get`，`带默认值get`，`set` 等读写配置项的操作，以及 `clone`, `toJSON` 等方法。配置项读写操作都需要传入一个 `path` 作为参数，这个 `path` 就是 `Addax` 定义的 DSL。语法有两条：
 
 1. 子 map 用 `.key` 表示，`path` 的第一个点省略。
 2. 数组元素用 `[index]` 表示。
@@ -340,16 +340,16 @@ mvn package assembly:single
 - `x`：`4`
 - `a.b.c`：`2`
 - `a.b.c.d`：`null`
-- `a.b.f[0]`：`1`
-- `a.b.f[2].g`：`true`
+- `a.f[0]`：`1`
+- `a.f[2].g`：`true`
 
 注意，因为插件看到的配置只是整个配置的一部分。使用 `Configuration` 对象时，需要注意当前的根路径是什么。
 
-更多 `Configuration` 的操作请参考 [Configuration.java][2] 。
+更多 `Configuration` 的操作请参考 [Configuration.java][2]。
 
 ## 插件数据传输
 
-跟一般的 `生产者-消费者` 模式一样，`Reader` 插件和 `Writer` 插件之间也是通过 `channel` 来实现数据的传输的。`channel` 可以是内存的，也可能是持久化的，插件不必关心。 插件通过 `RecordSender` 往 `channel` 写入数据，通过 `RecordReceiver` 从 `channel` 读取数据。
+跟一般的 `生产者-消费者` 模式一样，`Reader` 插件和 `Writer` 插件之间也是通过 `channel` 来实现数据的传输的。`channel` 可以是内存的，也可能是持久化的，插件不必关心。插件通过 `RecordSender` 往 `channel` 写入数据，通过 `RecordReceiver` 从 `channel` 读取数据。
 
 `channel` 中的一条数据为一个 `Record` 的对象，`Record` 中可以放多个 `Column` 对象，这可以简单理解为数据库中的记录和列。
 
@@ -385,7 +385,7 @@ public interface Record
 
 ## 类型转换
 
-为了规范源端和目的端类型转换操作，保证数据不失真，Addax 支持六种内部数据类型：
+为了规范源端和目的端类型转换操作，保证数据不失真，Addax 支持七种内部数据类型：
 
 - `Long`：定点数(Int、Short、Long、BigInteger 等)。
 - `Double`：浮点数(Float、Double、BigDecimal(无限精度)等)。
@@ -395,9 +395,9 @@ public interface Record
 - `Bool`：布尔值。
 - `Bytes`：二进制，可以存放诸如 MP3 等非结构化数据。
 
-对应地，有 `DateColumn`、`LongColumn`、`DoubleColumn`、`BytesColumn`、`StringColumn` 、`BoolColumn` 和 `TimestampColumn` 七种 `Column` 的实现。
+对应地，有 `DateColumn`、`LongColumn`、`DoubleColumn`、`BytesColumn`、`StringColumn`、`BoolColumn` 和 `TimestampColumn` 七种 `Column` 的实现。
 
-`Column` 除了提供数据相关的方法外，还提供一系列以 `as` 开头的数据类型转换转换方法。
+`Column` 除了提供数据相关的方法外，还提供一系列以 `as` 开头的数据类型转换方法。
 
 ```mermaid
 %%{init: {"theme": "neutral"}}%%
@@ -409,9 +409,9 @@ class Column {
  - type: Type
  + getRawData(): Object
  + getType(): Type
- + getByteSize(): init
+ + getByteSize(): int
  + asLong(): Long
- + asDouble(): Doule
+ + asDouble(): Double
  + asString(): String
  + asDate(): Date
  + asBytes(): Bytes
@@ -446,8 +446,8 @@ Addax 的内部类型在实现上会选用不同的 java 类型：
 | Long    | 作为毫秒时间戳构造 Date | -                        | `BigDecimal.doubleValue()` | 不支持                       | `BigInteger.toString()`    | 0 为 `false`，其他为 `true`                                |
 | Double  | 不支持                  | `BigDecimal.longValue()` | -                          | 不支持                       | 直接返回内部 String        | 不支持                                                     |
 | Bytes   | 不支持                  | 不支持                   | 不支持                     | -                            | 按utf-8编码转换为 `byte[]` | 不支持                                                     |
-| String  | 按配置的 格式解析       | `BigDecimal.longValue`   | `BigDecimal.doubleValue`   | 按 utf-8 编码转换为 `byte[]` | -                          | "true"为`true`, "false"为`false`，不区分大小写。其他不支持 |
-| Bool    | 不支持                  | `true`为`1L`，否则`0L`   | 不支持                     | `true`为`1.0`，否则`0.0`     | 不支持                     | -                                                          |
+| String  | 按配置的格式解析       | `BigDecimal.longValue`   | `BigDecimal.doubleValue`   | 按 utf-8 编码转换为 `byte[]` | -                          | "true"为`true`, "false"为`false`，不区分大小写。其他不支持 |
+| Bool    | 不支持                  | `true` 为 `1L`，否则 `0L` | `true` 为 `1.0`，否则 `0.0` | 不支持                       | `true` 为 `"true"`，否则 `"false"` | -                                                          |
 
 String 转 `Double` 时会处理 `NaN`、`Infinity`、`-Infinity` 等数值；String 转 `Bytes` 默认按 utf-8 编码，除非另有指定编码格式。
 
@@ -463,8 +463,7 @@ String 转 `Double` 时会处理 `NaN`、`Infinity`、`-Infinity` 等数值；St
 
 ### 如何处理脏数据
 
-在 `Reader.Task` 和 `Writer.Task` 中，通过 `AbstractTaskPlugin.getPluginCollector()` 可以拿到一个 `TaskPluginCollector`，它提供了一系列 `collectDirtyRecord` 的方法。 当脏数据出现时，只需要调用合适的 `collectDirtyRecord`
-方法，把被认为是脏数据的 `Record` 传入即可。
+在 `Reader.Task` 和 `Writer.Task` 中，通过 `AbstractTaskPlugin.getPluginCollector()` 可以拿到一个 `TaskPluginCollector`，它提供了一系列 `collectDirtyRecord` 的方法。当脏数据出现时，只需要调用合适的 `collectDirtyRecord` 方法，把被认为是脏数据的 `Record` 传入即可。
 
 用户可以在任务的配置中指定脏数据限制条数或者百分比限制，当脏数据超出限制时，框架会结束同步任务，退出。插件需要保证脏数据都被收集到，其他工作交给框架就好。
 

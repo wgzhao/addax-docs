@@ -20,13 +20,13 @@ Oracle Reader 插件用于从 Oracle 读取数据
 
 ## 对 GEOMETRY 类型的支持
 
-从 Addax `4.0.13` 开始，实验性的支持 Oracle GEOMETRY 类型，该插件会把该类型的数据转为 JSON 数组字符串。
+从 Addax `4.0.13` 开始，实验性地支持 Oracle GEOMETRY 类型，该插件会把该类型的数据转为 JSON 数组字符串。
 
-假定你有这样的的表和数据
+假定你有这样的表和数据
 
 <<<@/public/assets/sql/oracle_geom.sql
 
-读取表该的数据的最后输出结果类似如下：
+读取该表数据的最终输出结果类似如下：
 
 <<<@/public/assets/output/oracle_geom_reader.txt
 
