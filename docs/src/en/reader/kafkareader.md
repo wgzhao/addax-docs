@@ -44,5 +44,9 @@ Additionally, the plugin will automatically guess the type of the key value bein
 
 ## Limitations
 
-1. Only supports Kafka `1.0` and above versions, versions below this cannot be guaranteed to work
+::: warning Protocol and Version Compatibility Change
+Starting with releases after Addax `6.5.1`, the bundled `kafka-clients` library was upgraded to `4.2.2` (fixing CVE-2026-111108 and CVE-2026-111115). Under Apache Kafka 4.x protocol cleanup (KIP-896, which removes legacy wire protocol versions such as `Fetch` v0–v3 and `ListOffsets` v0), **Kafka Broker `2.1` or later is required**. Kafka `0.10` / `0.11` / `1.x` / `2.0` clusters are no longer supported; stay on Addax `6.5.1` or earlier if you must read from older brokers. `group.protocol` remains `classic` by default, so Kafka `2.1` through `4.x` brokers are supported.
+:::
+
+1. Only supports Kafka `2.1` and above (Addax `6.5.1` and earlier shipped `kafka-clients 3.x` for older protocol versions)
 2. Currently does not support kafka services with `kerberos` authentication enabled
