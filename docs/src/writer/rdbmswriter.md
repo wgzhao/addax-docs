@@ -9,15 +9,17 @@ RDBMS Writer 插件支持向传统 RDBMS 写入数据。这是一个通用关系
 - [PostgreSQL Writer](postgresqlwriter)
 - [ClickHouse Writer](clickhousewriter)
 - [SQLServer Writer](sqlserverwriter)
-- [Access Writer](accesswriter)
 - [Databend Writer](databendwriter)
 - [HANA Writer](hanawriter)
 - [Sybase Writer](sybasewriter)
 - [SQLite Writer](sqlitewriter)
-- [DuckDB Writer](duckdbwriter)
+- [DM Writer](dmwriter)
+- [Kingbase Writer](kingbasewriter)
+- [DB2 Writer](db2writer)
+- [OceanBase Writer](oceanbasewriter)
 
 ::: warning 优先使用专用插件
-如果已经提供了专门的数据库写入插件，推荐使用专用插件。只有在目标数据库没有专用插件时，才考虑使用这个通用插件；使用前还需要完成下文的驱动配置，否则作业启动会失败。
+如果已经提供了纯 Go 原生插件，请优先使用专用插件；`rdbmswriter` 在 Go 引擎中通过共享 [addax-jdbc-bridge](../jdbc-bridge) 接入任意厂商 JDBC 驱动，需将驱动 JAR 放入 `bridge/jdbc-bridge/drivers/` 目录。
 :::
 
 ## 配置驱动

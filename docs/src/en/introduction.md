@@ -1,153 +1,115 @@
-# Addax Introduction
+# Introduction & Architecture
 
-## Overview
+## Positioning & Boundaries
 
-Addax originally evolved from Alibaba's open-source [DataX](https://github.com/alibaba/datax). It is a fast, versatile, open-source ETL tool supporting 30+ RDBMS and NoSQL data sources, dedicated to stable and efficient data synchronization between heterogeneous sources including relational databases (MySQL, Oracle, etc.), HDFS, Hive, HBase, FTP, and more.
+Addax (`next`) is a next-generation **pure-Go offline batch data ingestion engine** purpose-built for **high single-host concurrency** (dozens to hundreds of concurrent jobs on one machine).
 
-![addax why new](/images/addax_why_new.png)
+Rewritten from the ground up in Go, Addax ships as a single static binary (`CGO_ENABLED=0`) with ~20 MB resident memory per job, millisecond cold startup, and an order-of-magnitude throughput gain over JVM-based batch tools.
 
-To solve the problem of heterogeneous data source synchronization, Addax transforms complex network synchronization links into star-shaped data links. Addax serves as the intermediate transmission carrier responsible for connecting various data sources. When a new data source needs to be integrated, you only need to connect this data source to Addax to achieve seamless data synchronization with existing data sources.
+### Explicit Non-Goals
 
-## Framework Design
+To keep the engine fast, predictable, and easy to operate, Addax intentionally draws clear boundaries:
 
-```mermaid
-graph LR
-MySQL
-subgraph Addax
-direction LR
-subgraph reader["Reader Plugin"]
-mr["MySQLReader"]
-end
-subgraph writer["Writer Plugin"]
-hw["HDFSWriter"]
-end
-Framework
-mr --> Framework --> writer
-end
+- **No CDC or stream-batch unification**: real-time change capture belongs to dedicated streaming engines such as Flink CDC or SeaTunnel.
+- **No schema evolution or orchestration**: DDL sync, catalog management, and scheduling are handled by companion management platforms such as `addax-admin`.
+- **No distributed cluster coordinator**: Addax maximizes single-node efficiency and integrates cleanly with external schedulers (Airflow, DolphinScheduler, Cron, `addax-admin`).
 
-MySQL ==> Addax ==> HDFS
-```
+---
 
-Addax serves as an offline data synchronization framework, built with a Framework + plugin architecture. It abstracts data source reading and writing into Reader/Writer plugins, which are integrated into the entire synchronization framework.
+## High-Level Architecture
 
-- Reader: The Reader is the data collection module, responsible for collecting data from data sources and sending it to the Framework.
-- Writer: The Writer is the data writing module, responsible for continuously fetching data from the Framework and writing it to the destination.
-- Framework: The Framework connects Reader and Writer, serving as the data transmission channel between them, handling buffering, flow control, concurrency, data transformation, and other core technical issues.
-
-Addax Framework provides simple interfaces for plugin interaction and a simple plugin integration mechanism. By simply adding a plugin, you can seamlessly connect to other data sources.
-
-## Core Architecture
-
-This section uses a sequence diagram of an Addax job lifecycle to briefly explain the relationships between various modules from an overall architectural design perspective.
+Addax uses a **star topology paired with a columnar batch pipeline**. Every data source implements a minimal SPI (`spi.Reader` / `spi.Writer`), reducing $N \times M$ point-to-point integrations to $N + M$.
 
 ```mermaid
-graph TB
-subgraph Job
-end
-subgraph task
-direction TB
-t1["Task"]
-t2["Task"]
-t3["Task"]
-t4["Task"]
-t5["Task"]
-t6["Task"]
-end
-subgraph taskgroup[" "]
-direction TB
-subgraph tg1["TaskGroup"]
-subgraph tg1_Task["Task"]
-tg1_r["Reader"]
-tg1_c["Channel"]
-tg1_w["Writer"]
-end
-t7["Task"]
-t8["Task"]
-end
+flowchart LR
+    subgraph Sources["Data Sources"]
+        S1["MySQL / PostgreSQL / Oracle / SQL Server"]
+        S2["ClickHouse / Doris / StarRocks / BigQuery"]
+        S3["HDFS / Hive / S3 / FTP / Excel / Text"]
+        S4["MongoDB / Redis / ES / Kafka / Time-series"]
+        S5["DM / Kingbase / DB2 / HANA / Sybase"]
+    end
 
-subgraph tg2["TaskGroup"]
-subgraph tg2_Task["Task"]
-direction LR
-tg2_r["Reader"]
-tg2_c["Channel"]
-tg2_w["Writer"]
-end
-t9["Task"]
-t10["Task"]
-end
+    subgraph Engine["Addax Go Engine (Single Static Binary)"]
+        direction LR
+        R["Reader.Plan()"] --> Q["Shared Split Queue"]
+        Q --> W["Worker Goroutines"]
+        W --> P["BoundedPool (Columnar Batch)"]
+        P --> T["Transformer Pipeline"]
+        T --> L["SpeedLimiter (Token Bucket)"]
+        L --> WR["SplitWriter.WriteBatch()"]
+        WR --> C["Atomic Checkpoint"]
+    end
 
-subgraph tg3["TaskGroup"]
-direction LR
-subgraph tg3_Task["Task"]
-tg3_r["Reader"]
-tg3_c["Channel"]
-tg3_w["Writer"]
-end
-t11["Task"]
-t12["Task"]
-end
-end
+    subgraph Bridge["Shared addax-jdbc-bridge (On-Demand Single JVM)"]
+        JB["Bounded JDBC Pool + Vendor JARs"]
+    end
 
-Job == split ==> task
-task == Schedule ==> taskgroup
+    S1 --> R
+    S2 --> R
+    S3 --> R
+    S4 --> R
+    S5 -.-> JB -.-> R
+    WR --> Dest["Any Target (Atomic CommitJob)"]
 ```
 
-### Core Module Introduction
+---
 
-1. Addax completes a single data synchronization job, which we call a Job. After Addax receives a Job, it will start a process to complete the entire job synchronization process. The Addax Job module is the central management node for a single job, responsible for data cleaning, sub-task splitting (converting a single job calculation into multiple sub-Tasks), TaskGroup management, and other functions.
-2. After the Addax Job starts, it will split the Job into multiple small Tasks (sub-tasks) according to different source-side splitting strategies for concurrent execution. Task is the smallest unit of Addax jobs, and each Task is responsible for a portion of the data synchronization work.
-3. After splitting multiple Tasks, the Addax Job will call the Scheduler module, which reorganizes the split Tasks into TaskGroups according to the configured concurrency. Each TaskGroup is responsible for running all assigned Tasks with a certain degree of concurrency. The default concurrency of a single task group is 5.
-4. Each Task is started by the TaskGroup. After the Task starts, it will start the `Reader—>Channel—>Writer` thread to complete the task synchronization work.
-5. After the Addax job runs, the Job monitors and waits for multiple TaskGroup modules to complete tasks. After all TaskGroup tasks are completed, the Job exits successfully. Otherwise, it exits abnormally with a non-zero exit code.
+## Core Design Principles
 
-### Scheduling Process
+### 1. Columnar Batches & Bounded Memory Backpressure
 
-For example, a user submitted a job configured with 20 concurrent threads, aiming to synchronize data from 100 MySQL sub-tables to Oracle. The scheduling decision logic is:
+Row-by-row object allocation creates severe heap and GC overhead at high throughput. Addax transfers data exclusively as contiguous columnar batches (`internal/columnar.Batch`):
 
-1. Addax Job splits into 100 Tasks based on database and table partitioning.
-2. Based on 20 concurrent threads, it calculates that `20/5 = 4` TaskGroups need to be allocated.
-3. The 4 TaskGroups evenly distribute the 100 split Tasks, with each TaskGroup responsible for running 25 Tasks with 5 concurrent threads.
+- Each column stores values in compact typed slices (`[]int64`, `[]float64`, `[]bool`, `[]byte` + offsets + null bitmap).
+- Batches are pre-allocated and recycled through `BoundedPool` under the `--max-memory` cap.
+- When a writer slows down, pool slots fill up and apply natural **end-to-end backpressure** to reader goroutines, preventing OOM even when 100+ jobs run concurrently on one host.
 
-## Core Advantages
+### 2. Dynamic Split Queue & Idempotent Checkpoint Resume
 
-### Reliable Data Quality Monitoring
-
-- Perfect solution for data transmission type distortion issues
-
-  Supports all strong data types, each plugin has its own data type conversion strategy, allowing data to be transmitted to the destination completely and without loss.
-
-- Provides full-link traffic and data volume runtime monitoring for jobs
-
-  During operation, comprehensive displays of job status, data traffic, data speed, execution progress, and other information can be provided, allowing users to understand job status in real-time. It can also intelligently compare the speed between source and destination during job execution, providing users with more performance troubleshooting information.
-
-- Provides dirty data detection
-
-  In the process of large-scale data transmission, many data transmission errors (such as type conversion errors) will inevitably occur due to various reasons. Addax considers such data as dirty data. Addax can currently achieve precise filtering, identification, collection, and display of dirty data, providing users with multiple dirty data processing modes to accurately control data quality!
-
-### Rich Data Transformation Functions
-
-As an ETL tool serving big data, in addition to providing data snapshot migration functions, it also provides rich data transformation functions, allowing data to easily complete data desensitization, completion, filtering, and other data transformation functions during transmission. It also provides automatic `groovy` functions, allowing users to customize transformation functions. For details, please see the [transformer](transformer.md) detailed introduction.
-
-### Precise Speed Control
-
-Provides three flow control modes including channel (concurrency), record flow, and byte flow, allowing you to control your job speed at will, letting your job achieve optimal synchronization speed within the range that the database can bear.
-
-```json
-{
-  "speed": {
-    "channel": 5,
-    "byte": 1048576,
-    "record": 10000
-  }
-}
+```mermaid
+flowchart TD
+    Plan["Reader.Plan(concurrency) produces deterministic Splits"] --> Load["Checkpoint Store loads or initializes state"]
+    Load --> Check{"Already jobCommitted?"}
+    Check -- "Yes (--resume)" --> Done["Idempotent skip, exit 0"]
+    Check -- "No" --> Prep["Writer.Prepare(schema)"]
+    Prep --> Queue["Enqueue pending Splits"]
+    Queue --> Workers["N Worker goroutines claim splits dynamically"]
+    Workers --> Exec["ReadSplit -> Transform -> RateLimit -> WriteBatch -> Split.Commit"]
+    Exec --> Mark["Atomically persist Split as COMMITTED"]
+    Mark --> Commit["Writer.CommitJob() and mark jobCommitted"]
 ```
 
-### Strong Synchronization Performance
+- **Dynamic work stealing**: workers claim splits from a shared channel rather than being statically bound to fixed groups, eliminating straggler skew.
+- **Split-level resume**: with `--job-id` and `--state-dir`, every committed split is atomically persisted. Re-running with `--resume` skips completed splits, and resuming an already-committed job exits cleanly without re-truncating outputs.
 
-Each reader plugin has one or more splitting strategies, all of which can reasonably split jobs into multiple Tasks for parallel execution. The single-machine multi-threaded execution model can make speed increase linearly with concurrency.
-When both source and destination performance are sufficient, a single job can definitely saturate the network card.
+### 3. Strict Microsecond Temporal Semantics
 
-### Robust Error Tolerance Mechanism
+- All temporal values are stored as `int64` microseconds (`UnixMicro`), covering BC through year 9999 with zero microsecond truncation.
+- `TypeDate`, `TypeTimestamp` (naive wall-clock), and `TypeTimestampTZ` (UTC instant) are strictly separated and always read/written in `.UTC()`, independent of host `TZ` / `time.Local`.
 
-Jobs are extremely susceptible to interference from external factors, and factors such as network interruptions and unstable data sources can easily cause synchronization jobs to report errors and stop halfway. Therefore, stability is a basic requirement for Addax. In the design of Addax, the stability of both framework and plugins has been improved.
-Currently, Addax can achieve multi-level local/global retries at the thread level and job level, ensuring stable operation of user jobs.
+### 4. Pure-Static First + Shared `addax-jdbc-bridge`
+
+- **57 native pure-Go plugins** compile directly into one `CGO_ENABLED=0` static binary (MySQL, PostgreSQL, Oracle, SQL Server, ClickHouse, Doris, StarRocks, HDFS with Kerberos/Parquet/ORC+LZ4, S3, Kafka, MongoDB, Redis, Elasticsearch, TDengine, InfluxDB 2, IoTDB, BigQuery, etc.).
+- **16 long-tail proprietary JDBC plugins** (DM, Kingbase, OceanBase, DB2, Sybase, SAP HANA, generic JDBC) route transparently to `addax-jdbc-bridge` — a single zero-dependency JVM daemon with per-datasource bounded connection pooling, HTTP `429` throttling, and on-demand auto-start.
+
+### 5. Fail-Fast by Default & Dual Rate Limiting
+
+- Any read, transform, or write error aborts immediately with a non-zero exit code unless `errorLimit.record` / `errorLimit.percentage` is explicitly configured.
+- Token-bucket rate limiting supports both `speed.byte` (bytes/s) and `speed.record` (rows/s) to protect production databases.
+
+---
+
+## Architecture Comparison
+
+| Aspect | Legacy JVM Engine (6.x) | Next-Gen Go Engine (`next`) |
+| --- | --- | --- |
+| Delivery | JDK + hundreds of MB of plugin jars | Single static binary (~28 MB, `CGO_ENABLED=0`) |
+| Memory per job | 512 MB – 2 GB (JVM heap) | ~20 MB (`BoundedPool`) |
+| 100 concurrent jobs | High OOM & GC pause risk | ~2 GB total RSS |
+| Internal data model | Per-row boxed objects | Contiguous columnar `Batch` pool |
+| Split scheduling | Static TaskGroup assignment | Shared dynamic split queue |
+| Checkpoint resume | None | Atomic split-level `--resume` |
+| Config formats | JSON | JSON / JSONC (comments) / YAML |
+| Variable expansion | Shell-based | Native Go `${var}` / `${ENV}` + `${enc:...}` |
+| Long-tail JDBC | One JVM per job | Shared on-demand `addax-jdbc-bridge` |

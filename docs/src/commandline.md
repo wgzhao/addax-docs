@@ -1,86 +1,100 @@
-# 命令行工具
+# 命令行参考
 
-这里介绍 [addax.sh](https://github.com/wgzhao/Addax/blob/master/core/src/main/bin/addax.sh) 命令行工具的使用方法。该工具位于 Addax 安装目录的 `bin` 目录下，用于执行 Addax 同步作业。
-
-## 使用方法
-
-执行 Addax 作业的基本命令格式如下：
+## 基本语法
 
 ```bash
-bin/addax.sh <job_file>
+addax [flags] <job.(json|jsonc|yaml|yml)>
 ```
 
-其中 `<job_file>` 是一个 JSON 格式的作业配置文件，包含了数据源的读取和写入配置。
+所有 Flag 既可以放在作业文件路径之前，也可以放在作业文件路径之后。
 
-## 参数说明
+---
 
-`addax.sh` 命令行工具支持以下参数：
+## 完整参数列表
 
-- `-h`, `--help`：显示帮助信息。
-- `-v`, `--version`：显示 Addax 的版本信息。
-- `-l`, `--log`：指定日志文件路径，默认位于 `$ADDAX_HOME/log` 目录下。
-- `-d`, `--debug`：启用远程调试模式，详见 [源码调试](debug)。
-- `-L`, `--log-level`：设置日志级别，支持 `DEBUG`、`INFO`、`WARN`、`ERROR`，默认是 `INFO`。
-- `-j`, `--jvm`：指定传递给 Java 虚拟机的 JVM 参数（例如内存配置 `-Xms1g -Xmx4g`）。
-- `-p`, `--params`：向作业配置文件传递运行时参数，可在 JSON 中通过 `${param}` 占位符引用。
+### 信息与辅助子命令
 
-### `-p` / `--params` 参数说明
+| 参数 | 说明 |
+| --- | --- |
+| `-v`, `--version` | 打印 Addax 版本号、Git Commit、构建时间与 Go 平台信息后退出 |
+| `--list-plugins` | 列出全部内置 Reader 与 Writer 插件名称后退出 |
+| `--check` | 静态校验作业文件解析、变量替换、Transformer 与插件初始化，不读写数据 |
+| `--dry-run` | 执行 `Reader.Plan()` 预览分片列表与推导出的列 Schema，不写入任何数据 |
+| `--encrypt <text>` | 将明文密码加密为 `${enc:...}` 格式并输出后退出 |
 
-`-p`（`--params`）用于向作业配置注入运行时变量，让同一份模板适配不同环境或业务日期。
+### 变量与配置覆盖
 
-假定作业配置文件中有如下内容：
+| 参数 | 默认值 | 说明 |
+| --- | --- | --- |
+| `-p`, `--params <str>` | — | 作业变量参数，支持 `-p "-Dk1=v1 -Dk2=v2"`、`-p k=v` 及附着写法 `-p"-Dk=v"`（可重复） |
+| `-D <k=v>` | — | 定义单个作业变量，支持 `-D k=v` 与 `-Dk=v`（可重复，优先级高于 `-p`） |
+| `--core-config <path>` | 自动发现 | 显式指定 `conf/core.json` 路径 |
+| `--channel <n>` | 作业配置 | 覆盖并发通道数（`> 0` 时生效） |
+| `--batch-size <n>` | `4096` | 每个列式 `Batch` 包含的最大行数 |
+| `--max-memory <MB>` | `64` | `BoundedPool` 有界内存上限（MB），覆盖 `conf/core.json` 中的 `byteCapacity` |
+| `--speed-byte <n>` | 作业配置 | 覆盖字节/秒限速（`> 0` 时生效） |
+| `--speed-record <n>` | 作业配置 | 覆盖记录/秒限速（`> 0` 时生效） |
+| `--report-interval <ms>` | `10000` | 周期性进度汇报间隔（毫秒）；`-1` 关闭周期汇报，`0` 使用配置默认值 |
 
-```json
-{
-  "job": {
-    "setting": {
-      "speed": {
-        "channel": 2
-      }
-    },
-    "content": {
-      "reader": {
-        "name": "mysqlreader",
-        "parameter": {
-          "username": "${username}",
-          "password": "${password}",
-          "column": ["*"],
-          "connection": {
-            "jdbcUrl": "jdbc:mysql://${host}:3306/${db}",
-            "table": ["${table}"]
-          }
-        }
-      },
-      "writer": {
-        "name": "mysqlwriter",
-        "parameter": {
-          "username": "${username}",
-          "password": "${password}",
-          "column": ["*"],
-          "connection": {
-            "jdbcUrl": "jdbc:mysql://${target_host}:3306/${db}",
-            "table": ["${table}"]
-          }
-        }
-      }
-    }
-  }
-}
-```
+### 断点续传（Checkpoint）
 
-执行命令时，可以通过 `-p` 传入变量：
+| 参数 | 默认值 | 说明 |
+| --- | --- | --- |
+| `--job-id <id>` | 自动生成 | 指定确定性作业 ID（与 `--state-dir` 配合启用分片级 Checkpoint） |
+| `--state-dir <dir>` | 空（禁用） | 分片状态持久化目录 |
+| `--resume` | `false` | 从已有状态文件恢复执行，跳过已完成分片；已提交作业幂等跳过 |
+
+### 日志与诊断
+
+| 参数 | 默认值 | 说明 |
+| --- | --- | --- |
+| `-L`, `--log-level <lvl>` | `info` | 日志级别：`debug`、`info`、`warn`、`error`、`off`（也支持环境变量 `ADDAX_LOG_LEVEL`） |
+| `--log-dir <dir>` | 自动发现 | 作业日志落盘目录（默认 `<addax_home>/log` 或 `./log`；设为 `none` 关闭；也支持 `ADDAX_LOG_DIR`） |
+| `--no-log-file` | `false` | 仅输出到终端，不生成日志文件 |
+
+---
+
+## 常用示例
 
 ```bash
-bin/addax.sh job/test.json -p "-Dusername=root -Dpassword=123456 -Dhost=10.0.0.1 -Dtarget_host=10.0.0.2 -Ddb=ods -Dtable=users"
+# 加密数据库密码
+addax --encrypt 'MySecret#2026'
+
+# 校验配置并预览分片
+addax --check job/orders.json -D biz_date=2026-12-26
+addax --dry-run job/orders.json -D biz_date=2026-12-26
+
+# 8 并发 + 128 MB 内存上限 + 50 MB/s 限速执行
+addax job/orders.json --channel 8 --max-memory 128 --speed-byte 52428800
+
+# 开启 DEBUG 日志排查分片与 Schema 问题
+addax job/orders.json -L debug
+
+# 开启分片级断点续传
+addax job/orders.json --job-id daily_orders_20261226 --state-dir /var/lib/addax/state --resume
 ```
 
-日期变量（`${curr_*}`、`${biz_*}`）不再由 `addax.sh` 隐式注入。原先的 `biz_*` 固定按“昨天”计算，无法适配交易日历、补采等场景，现在统一由调度端提供：
+---
 
-- 使用 [addax-admin](https://github.com/wgzhao/addax-admin) 调度时，管理端会按任务的业务日期填充这些变量，补采时也会按指定的业务日期生成。
-- 直接运行 `addax.sh` 时，通过 `-p` 显式传入，例如：
+## 退出码规范
 
-```bash
-bin/addax.sh job/test.json -p "-Dbiz_date_short=20250716 -Dcurr_date_short=20250717"
-```
+| 退出码 | 含义 |
+| --- | --- |
+| `0` | 作业或子命令执行成功 |
+| `1` | 运行期错误（配置解析失败、插件初始化失败、读写/校验错误） |
+| `2` | 命令行参数错误（未知 Flag、缺少作业路径、非法 `-L` 日志级别等） |
 
-未传入的占位符会原样保留（例如 `${biz_date_short}`），不会被替换。
+---
+
+## `bin/addax.sh` 兼容映射表
+
+| 旧版 `addax.sh` 参数 | Go `addax` 行为 |
+| --- | --- |
+| `-p` / `--params <args>` | 直接透传为 `addax -p`（不经 Shell `eval`） |
+| `-v` / `--version` | 转发为 `addax --version` |
+| `-l` / `--logdir <dir>` | 转发为 `addax --log-dir <dir>` |
+| `-L` / `--loglevel <lvl>` | 转发为 `addax -L <lvl>` |
+| `-d` / `--debug` | 转发为 `addax -L debug` |
+| `-j` / `--jvm <opts>` | 静默忽略（Go 引擎无 JVM） |
+| `http(s)://...` 远程作业 URL | 自动用 `curl` 下载至临时文件后执行并在退出时清理 |
+| `gen -l` | 映射为 `addax --list-plugins` |

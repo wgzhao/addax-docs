@@ -1,153 +1,115 @@
-# Addax 介绍
+# Addax 简介与架构设计
 
-## 概览
+## 定位与边界
 
-Addax 最初基于阿里巴巴开源的 [DataX](https://github.com/alibaba/datax) 发展而来。它是一个快速、通用的开源 ETL 工具，支持 30+ 关系型与非关系型数据源，致力于实现包括关系型数据库（MySQL、Oracle 等）、HDFS、Hive、HBase、FTP 等各种异构数据源之间稳定高效的数据同步。
+Addax 是面向**纯离线批量采集**与**单机高并发（数十至上百并发任务）**场景的新一代纯 Go 数据同步引擎。
 
-![addax why new](/images/addax_why_new.png)
+与上一代基于 JVM 的实现相比，`next` 分支采用 Go 语言从零重构，以单一静态二进制（`CGO_ENABLED=0`）交付，将单任务常驻内存压缩至 ~20 MB 级别、冷启动缩短至毫秒级，并在吞吐与稳定性上实现数量级提升。
 
-为了解决异构数据源同步问题，Addax 将复杂的网状同步链路简化为星型数据链路，Addax 作为中间传输载体负责连接各种数据源。当需要接入一个新的数据源的时候，只需要将此数据源对接到 Addax，便能跟已有的数据源做到无缝数据同步。
+### 明确的非目标（Non-Goals）
 
-## 框架设计
+为了保持架构极致简洁、稳定与高效，Addax 明确划定边界：
 
-```mermaid
-graph LR
-MySQL
-subgraph Addax
-direction LR
-subgraph reader["Reader Plugin"]
-mr["MySQLReader"]
-end
-subgraph writer["Writer Plugin"]
-hw["HDFSWriter"]
-end
-Framework
-mr --> Framework --> writer
-end
+- **不做 CDC / 流批一体**：实时变更捕获与流计算交由 Flink CDC / SeaTunnel 等专职引擎。
+- **不做 Schema 演进与作业编排**：表结构探测、DDL 同步与任务编排交由配套管理平台 `addax-admin` 完成。
+- **不做分布式集群调度**：专注单机极速执行，通过外部调度器（Airflow、DolphinScheduler、Cron、`addax-admin` 等）完成多机编排。
 
-MySQL ==> Addax ==> HDFS
-```
+---
 
-Addax 本身作为离线数据同步框架，采用 Framework + plugin 架构构建。将数据源读取和写入抽象为 Reader/Writer 插件，纳入到整个同步框架中。
+## 总体架构
 
-- Reader：Reader 为数据采集模块，负责采集数据源的数据，将数据发送给 Framework。
-- Writer：Writer 为数据写入模块，负责不断向 Framework 取数据，并将数据写入到目的端。
-- Framework：Framework 用于连接 reader 和 writer，作为两者的数据传输通道，并处理缓冲、流控、并发、数据转换等核心技术问题。
-
-Addax Framework 提供了简单的接口与插件交互，提供简单的插件接入机制，只需要任意加上一种插件，就能无缝对接其他数据源。
-
-## 核心架构
-
-本小节按一个 Addax 作业生命周期的时序图，从整体架构设计简要说明各个模块之间的相互关系。
+Addax 采用**星型连接 + 列式批处理流水线**架构：所有数据源通过统一的 SPI 接口（`spi.Reader` / `spi.Writer`）接入核心引擎，任意源端与目的端均可自由组合，将 $N \times M$ 网状同步链路简化为 $N + M$。
 
 ```mermaid
-graph TB
-subgraph Job
-end
-subgraph task
-direction TB
-t1["Task"]
-t2["Task"]
-t3["Task"]
-t4["Task"]
-t5["Task"]
-t6["Task"]
-end
-subgraph taskgroup[" "]
-direction TB
-subgraph tg1["TaskGroup"]
-subgraph tg1_Task["Task"]
-tg1_r["Reader"]
-tg1_c["Channel"]
-tg1_w["Writer"]
-end
-t7["Task"]
-t8["Task"]
-end
+flowchart LR
+    subgraph Sources["数据源"]
+        S1["MySQL / PostgreSQL / Oracle / SQL Server"]
+        S2["ClickHouse / Doris / StarRocks / BigQuery"]
+        S3["HDFS / Hive / S3 / FTP / Excel / Text"]
+        S4["MongoDB / Redis / ES / Kafka / 时序库"]
+        S5["达梦 / 金仓 / DB2 / HANA / Sybase"]
+    end
 
-subgraph tg2["TaskGroup"]
-subgraph tg2_Task["Task"]
-direction LR
-tg2_r["Reader"]
-tg2_c["Channel"]
-tg2_w["Writer"]
-end
-t9["Task"]
-t10["Task"]
-end
+    subgraph Engine["Addax Go Engine (单静态二进制)"]
+        direction LR
+        R["Reader.Plan()"] --> Q["共享 Split 队列"]
+        Q --> W["Worker 协程池"]
+        W --> P["BoundedPool (列式 Batch)"]
+        P --> T["Transformer 流水线"]
+        T --> L["SpeedLimiter (令牌桶)"]
+        L --> WR["SplitWriter.WriteBatch()"]
+        WR --> C["Checkpoint 原子落盘"]
+    end
 
-subgraph tg3["TaskGroup"]
-direction LR
-subgraph tg3_Task["Task"]
-tg3_r["Reader"]
-tg3_c["Channel"]
-tg3_w["Writer"]
-end
-t11["Task"]
-t12["Task"]
-end
-end
+    subgraph Bridge["共享 addax-jdbc-bridge (按需单 JVM)"]
+        JB["有界连接池 + 厂商 JDBC JAR"]
+    end
 
-Job == split ==> task
-task == Schedule ==> taskgroup
+    S1 --> R
+    S2 --> R
+    S3 --> R
+    S4 --> R
+    S5 -.-> JB -.-> R
+    WR --> Dest["任意目标端 (CommitJob 原子提交)"]
 ```
 
-### 核心模块介绍
+---
 
-1. Addax 完成单个数据同步的作业，我们称之为 Job，Addax 接收到一个 Job 之后，将启动一个进程来完成整个作业同步过程。Addax Job 模块是单个作业的中枢管理节点，承担了数据清理、子任务切分(将单一作业计算转化为多个子 Task)、TaskGroup 管理等功能。
-2. Addax Job 启动后，会根据不同的源端切分策略，将 Job 切分成多个小的 Task (子任务)，以便于并发执行。Task 便是 Addax 作业的最小单元，每一个 Task 都会负责一部分数据的同步工作。
-3. 切分多个 Task 之后，Addax Job 会调用 Scheduler 模块，根据配置的并发数，将拆分后的 Task 重新组合，组装成 TaskGroup(任务组)。每一个 TaskGroup 负责以一定的并发度运行分配到的所有 Task，默认单个任务组的并发数量为 5。
-4. 每一个 Task 都由 TaskGroup 负责启动，Task 启动后，会固定启动 `Reader—>Channel—>Writer` 的线程来完成任务同步工作。
-5. Addax 作业运行起来之后，Job 监控并等待所有 TaskGroup 任务完成；全部完成后 Job 成功退出，否则异常退出（进程退出码非 0）。
+## 核心设计原理
 
-### 调度流程
+### 1. 列式批处理与有界内存池（`columnar.Batch` + `BoundedPool`）
 
-举例来说，用户提交了一个作业，并且配置了 20 个并发，目的是将一个 100 张分表的 MySQL 数据同步到 Oracle 里面。调度决策思路是：
+传统逐行 `Record` / `Column` 对象模型在热路径上会产生海量小对象堆分配与 GC 压力。Addax 在 `internal/columnar` 中以**连续内存列式批（`Batch`）**作为内部唯一数据载体：
 
-1. Addax Job 根据分库分表切分成了 100 个 Task。
-2. 根据 20 个并发，计算共需要分配 `20/5 = 4` 个 TaskGroup。
-3. 4 个 TaskGroup 平分切分好的 100 个 Task，每一个 TaskGroup 负责以 5 个并发共计运行 25 个 Task。
+- 每列以紧凑类型切片（`[]int64`、`[]float64`、`[]bool`、`[]byte` + `Offsets` + `Nulls` 位图）连续存储；
+- 所有 `Batch` 由 `BoundedPool` 按 `--max-memory` 上限预分配与复用；
+- 当下游写入变慢时，池槽耗尽自然形成**端到端背压**，上游读取协程自动阻塞，彻底杜绝单机多任务场景下的 OOM。
 
-## 核心优势
+### 2. 动态分片队列与分片级断点续传
 
-### 可靠的数据质量监控
-
-- 完美解决数据传输个别类型失真问题
-
-  支持所有的强数据类型，每一种插件都有自己的数据类型转换策略，让数据完整无损地传输到目的端。
-
-- 提供作业全链路的流量、数据量运行时监控
-
-  运行过程中可以将作业本身状态、数据流量、数据速度、执行进度等信息进行全面的展示，让用户可以实时了解作业状态。并可在作业执行过程中智能判断源端和目的端的速度对比情况，给予用户更多性能排查信息。
-
-- 提供脏数据探测
-
-  在大量数据的传输过程中，必定会由于各种原因导致很多数据传输报错(比如类型转换错误)，这种数据 Addax 认为就是脏数据。Addax 目前可以实现脏数据精确过滤、识别、采集、展示，为用户提供多种脏数据处理模式，让用户准确把控数据质量关！
-
-### 丰富的数据转换功能
-
-作为一个服务于大数据的 ETL 工具，除了数据快照搬迁功能之外，还提供丰富的数据转换能力，支持在传输过程中完成数据脱敏、补全、过滤等操作；此外还支持自定义 `groovy` 函数，让用户自定义转换函数。详情请参阅 [数据转换](transformer)。
-
-### 精准的速度控制
-
-提供了包括通道(并发)、记录流、字节流三种流控模式，可灵活控制作业速度，使作业在数据库可承受的范围内达到最佳同步速度。
-
-```json
-{
-  "speed": {
-    "channel": 5,
-    "byte": 1048576,
-    "record": 10000
-  }
-}
+```mermaid
+flowchart TD
+    Plan["Reader.Plan(concurrency) 产出确定性 Split 列表"] --> Load["Checkpoint Store 加载或初始化状态"]
+    Load --> Check{"是否已 jobCommitted?"}
+    Check -- "是 (--resume)" --> Done["幂等跳过，直接返回成功"]
+    Check -- "否" --> Prep["Writer.Prepare(schema)"]
+    Prep --> Queue["待执行 Split 放入共享通道"]
+    Queue --> Workers["N 个 Worker 协程动态抢占消费"]
+    Workers --> Exec["ReadSplit -> Transform -> RateLimit -> WriteBatch -> Split.Commit"]
+    Exec --> Mark["原子持久化该 Split 为 COMMITTED"]
+    Mark --> Commit["全部完成后 Writer.CommitJob() 并标记 jobCommitted"]
 ```
 
-### 强劲的同步性能
+- **动态抢占，消除长尾倾斜**：不再将任务静态平均绑定给固定线程组，所有 Worker 协程从共享 `Split` 队列动态拉取，快协程自动分担更多分片。
+- **分片级幂等续传**：开启 `--job-id` 与 `--state-dir` 后，每个分片提交完成即原子持久化状态；作业因网络抖动或进程被杀中断后，追加 `--resume` 即可跳过已完成分片，对已完成作业二次 `--resume` 也能安全幂等退出。
 
-每一种读插件都有一种或多种切分策略，都能将作业合理切分成多个 Task 并行执行，单机多线程执行模型可以让速度随并发数呈线性增长。
-在源端和目的端性能都足够的情况下，单个作业一定可以打满网卡。
+### 3. 统一微秒级时间与时区语义
 
-### 健壮的容错机制
+- 所有时间类型在列式 `Batch` 中统一以 `int64` 微秒（`UnixMicro`）存储，支持公元前至 9999 年且无微秒截断。
+- 严格区分三种时间语义：`TypeDate`（日期零点微秒）、`TypeTimestamp`（无时区墙钟微秒）与 `TypeTimestampTZ`（UTC Instant 微秒），统一以 `.UTC()` 读写，完全不依赖宿主机 `TZ` / `time.Local`。
 
-作业容易受外部因素干扰，网络闪断、数据源不稳定等因素很容易让同步到一半的作业报错停止。因此稳定性是 Addax 的基本要求，在 Addax 的设计中，重点完善了框架和插件的稳定性。
-目前 Addax 支持线程级和作业级的多层次局部/全局重试，保证用户的作业稳定运行。
+### 4. 纯静态优先 + 共享 `addax-jdbc-bridge`
+
+- **57 个主流插件纯 Go 原生内置**：MySQL、PostgreSQL、Oracle、SQL Server、ClickHouse、Doris、StarRocks、HDFS（含纯 Go Kerberos、Parquet、ORC+LZ4/Snappy/Zstd）、S3、Kafka、MongoDB、Redis、Elasticsearch、TDengine、InfluxDB 2、IoTDB、BigQuery 等全部编译进单一静态二进制（`CGO_ENABLED=0`）。
+- **16 个长尾厂商插件走共享 JDBC Bridge**：达梦（DM）、人大金仓（Kingbase）、OceanBase、DB2、Sybase、SAP HANA 与通用 JDBC 数据源，通过零依赖常驻守护进程 `addax-jdbc-bridge` 复用单个 JVM（支持按需自动拉起、分库有界连接池限流与空闲自动退出），避免单机并发任务拉起上百个 JVM。
+
+### 5. 默认 Fail-Fast 与精确流控
+
+- **默认 Fail-Fast**：任何读取、转换或写入错误默认立即终止并以非 0 退出码暴露，禁止静默吞错退出 0；如需容忍少量脏数据，可显式配置 `errorLimit.record` 或 `errorLimit.percentage`。
+- **双维度令牌桶限速**：支持 `speed.byte`（字节/秒）与 `speed.record`（行/秒）实时限流，保护生产库不被采集打满。
+
+---
+
+## 架构演进对比
+
+| 维度 | 旧版 JVM 架构（6.x） | 新一代 Go 架构（`next`） |
+| --- | --- | --- |
+| 交付形态 | JDK + 数百 MB 插件目录 | 单一静态二进制（~28 MB，`CGO_ENABLED=0`） |
+| 单任务常驻内存 | 512 MB – 2 GB（受限于 JVM 堆） | ~20 MB（`BoundedPool` 有界内存） |
+| 单机 100 并发任务 | 极易内存耗尽或频繁 Full GC | 总内存 ~2 GB，平稳运行 |
+| 内部数据模型 | 逐行 `Record` / `Column` 堆对象 | 连续列式 `columnar.Batch` 复用池 |
+| 分片调度 | 静态分配至 TaskGroup | 共享队列多协程动态抢占 |
+| 断点续传 | 无 | 分片级原子 Checkpoint + `--resume` 幂等续传 |
+| 作业配置格式 | JSON | JSON / JSONC（带注释）/ YAML |
+| 变量与密码 | 经 Shell 传递，易转义出错 | Go 原生 `${var}` / `${ENV}` 替换 + `${enc:...}` |
+| 长尾 JDBC 源 | 每作业起独立 JVM | 共享单 JVM `addax-jdbc-bridge`（按需拉起 + 连接池限流） |

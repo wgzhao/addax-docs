@@ -1,73 +1,72 @@
 # 插件总览
 
-Addax 内置 **38 个读取插件（Reader）** 与 **36 个写入插件（Writer）**，覆盖关系型数据库、分析型 OLAP、数据湖、NoSQL、文件系统与时序/消息流。任意 Reader 与 Writer 可通过一份 JSON 自由组合。
+Addax Go 引擎在单一静态二进制中内置 **73 个读写插件**（**37 个 Reader + 36 个 Writer**），分为两类：
 
-::: tip 通用 JDBC 与对象存储说明
-- **DB2、达梦、人大金仓等标准 JDBC 数据库**可直接使用 [RDBMS Reader](reader/rdbmsreader) / [RDBMS Writer](writer/rdbmswriter)。
-- **MinIO、阿里云 OSS、腾讯云 COS 等 S3 兼容对象存储**可直接使用 [S3 Reader](reader/s3reader) / [S3 Writer](writer/s3writer)。
-:::
+- **纯 Go 原生插件（57 个）**：直接以纯 Go 协议直连数据源，零 JVM、零 CGO，开箱即用；
+- **共享 JDBC Bridge 插件（16 个）**：透明路由至共享常驻 JVM 守护进程 [addax-jdbc-bridge](jdbc-bridge)，支持按需自动拉起与有界连接池限流。
+
+可通过 `addax --list-plugins` 随时查看当前二进制内置的全部插件。
+
+---
 
 ## 关系型数据库（RDBMS）
 
-| 数据源 | 读取插件（Reader） | 写入插件（Writer） | 说明 |
+| 数据源 | 实现方式 | Reader | Writer |
 | --- | --- | --- | --- |
-| MySQL | [MySQL Reader](reader/mysqlreader) | [MySQL Writer](writer/mysqlwriter) | 内置 Connector/J 8.x，支持替换 5.1 驱动 |
-| PostgreSQL | [PostgreSQL Reader](reader/postgresqlreader) | [PostgreSQL Writer](writer/postgresqlwriter) | 支持标准 JDBC 与高效写入 |
-| Oracle | [Oracle Reader](reader/oraclereader) | [Oracle Writer](writer/oraclewriter) | 支持 Service Name / SID |
-| SQL Server | [SQL Server Reader](reader/sqlserverreader) | [SQL Server Writer](writer/sqlserverwriter) | 支持主流版本 |
-| SAP HANA | [HANA Reader](reader/hanareader) | [HANA Writer](writer/hanawriter) | 需按文档放置 JDBC 驱动 |
-| Greenplum | — | [Greenplum Writer](writer/greenplumwriter) | 读取可使用 PostgreSQL Reader |
-| Sybase | [Sybase Reader](reader/sybasereader) | [Sybase Writer](writer/sybasewriter) | 支持 jTDS / JDBC 连接 |
-| SQLite | [SQLite Reader](reader/sqlitereader) | [SQLite Writer](writer/sqlitewriter) | 本地嵌入式数据库 |
-| Microsoft Access | [Access Reader](reader/accessreader) | [Access Writer](writer/accesswriter) | 支持 `.mdb` / `.accdb` |
-| DBF | [DBF Reader](reader/dbfreader) | [DBF Writer](writer/dbfwriter) | 支持 dBase / FoxPro 文件 |
-| 通用 RDBMS | [RDBMS Reader](reader/rdbmsreader) | [RDBMS Writer](writer/rdbmswriter) | 适用于 DB2、国产数据库等任意 JDBC 源 |
+| MySQL / MariaDB | 纯 Go 原生 | [mysqlreader](reader/mysqlreader) | [mysqlwriter](writer/mysqlwriter) |
+| PostgreSQL | 纯 Go 原生（`pgx/v5` + `COPY`） | [postgresqlreader](reader/postgresqlreader) | [postgresqlwriter](writer/postgresqlwriter) |
+| Greenplum | 纯 Go 原生 | [greenplumreader](reader/greenplumreader) | [greenplumwriter](writer/greenplumwriter) |
+| Oracle | 纯 Go 原生（`go-ora`） | [oraclereader](reader/oraclereader) | [oraclewriter](writer/oraclewriter) |
+| SQL Server | 纯 Go 原生 | [sqlserverreader](reader/sqlserverreader) | [sqlserverwriter](writer/sqlserverwriter) |
+| SQLite | 纯 Go 原生 | [sqlitereader](reader/sqlitereader) | [sqlitewriter](writer/sqlitewriter) |
+| DBF | 纯 Go 原生 | [dbfreader](reader/dbfreader) | [dbfwriter](writer/dbfwriter) |
+| 达梦（DM） | 共享 JDBC Bridge | [dmreader](reader/dmreader) | [dmwriter](writer/dmwriter) |
+| 人大金仓（Kingbase） | 共享 JDBC Bridge | [kingbasereader](reader/kingbasereader) | [kingbasewriter](writer/kingbasewriter) |
+| OceanBase | 共享 JDBC Bridge | [oceanbasereader](reader/oceanbasereader) | [oceanbasewriter](writer/oceanbasewriter) |
+| IBM DB2 | 共享 JDBC Bridge | [db2reader](reader/db2reader) | [db2writer](writer/db2writer) |
+| SAP HANA | 共享 JDBC Bridge | [hanareader](reader/hanareader) | [hanawriter](writer/hanawriter) |
+| Sybase | 共享 JDBC Bridge | [sybasereader](reader/sybasereader) | [sybasewriter](writer/sybasewriter) |
+| 通用 JDBC / RDBMS | 共享 JDBC Bridge | [jdbcbridgereader](reader/jdbcbridgereader) / [rdbmsreader](reader/rdbmsreader) | [jdbcbridgewriter](writer/jdbcbridgewriter) / [rdbmswriter](writer/rdbmswriter) |
 
-## 分析型数据库（OLAP）
+---
 
-| 数据源 | 读取插件（Reader） | 写入插件（Writer） | 说明 |
+## 分析型数据库与云数仓（OLAP）
+
+| 数据源 | 实现方式 | Reader | Writer |
 | --- | --- | --- | --- |
-| Google BigQuery | [BigQuery Reader](reader/bigqueryreader) | [BigQuery Writer](writer/bigquerywriter) | 云原生数仓，支持 REST Query API 读取与 NDJSON Load Job 写入 |
-| ClickHouse | [ClickHouse Reader](reader/clickhousereader) | [ClickHouse Writer](writer/clickhousewriter) | 面向高吞吐分析同步 |
-| Apache Doris | [Doris Reader](reader/dorisreader) | [Doris Writer](writer/doriswriter) | 写入支持 Stream Load |
-| StarRocks | — | [StarRocks Writer](writer/starrockswriter) | 写入支持 Stream Load，读取可用 MySQL Reader |
-| Databend | [Databend Reader](reader/databendreader) | [Databend Writer](writer/databendwriter) | 云原生数仓 |
-| DuckDB | [DuckDB Reader](reader/duckdbreader) | [DuckDB Writer](writer/duckdbwriter) | 本地分析引擎，支持 Parquet 等扩展 |
+| ClickHouse | 纯 Go 原生 | [clickhousereader](reader/clickhousereader) | [clickhousewriter](writer/clickhousewriter) |
+| Apache Doris | 纯 Go（MySQL 读 + HTTP Stream Load 写） | [dorisreader](reader/dorisreader) | [doriswriter](writer/doriswriter) |
+| StarRocks | 纯 Go（MySQL 读 + HTTP Stream Load 写） | [starrocksreader](reader/starrocksreader) | [starrockswriter](writer/starrockswriter) |
+| Databend | 纯 Go 原生 | [databendreader](reader/databendreader) | [databendwriter](writer/databendwriter) |
+| Google BigQuery | 纯 Go 原生 | [bigqueryreader](reader/bigqueryreader) | [bigquerywriter](writer/bigquerywriter) |
 
-## 数据湖与文件存储
+---
 
-| 数据源 | 读取插件（Reader） | 写入插件（Writer） | 说明 |
+## 大数据存储、对象存储与文件
+
+| 数据源 | 实现方式 | Reader | Writer |
 | --- | --- | --- | --- |
-| Apache Iceberg | [Iceberg Reader](reader/icebergreader) | [Iceberg Writer](writer/icebergwriter) | 支持 Hadoop / Hive Catalog、快照与增量读取 |
-| Delta Lake | [Delta Lake Reader](reader/deltalakereader) | [Delta Lake Writer](writer/deltalakewriter) | 基于 Delta Kernel Java，支持表路径直连、Time Travel、Schema 演进与删除向量 |
-| Apache Paimon | [Paimon Reader](reader/paimonreader) | [Paimon Writer](writer/paimonwriter) | 湖仓一体表格式，支持并行分片、快照/Tag 与增量读取 |
-| Apache Hive | [Hive Reader](reader/hivereader) | — | 写入 HDFS 分区目录可用 HDFS Writer |
-| Apache Kudu | [Kudu Reader](reader/kudureader) | [Kudu Writer](writer/kuduwriter) | 支持高并发扫描与写入 |
-| HDFS | [HDFS Reader](reader/hdfsreader) | [HDFS Writer](writer/hdfswriter) | 支持 Text / ORC / Parquet 与 Kerberos |
-| Amazon S3 | [S3 Reader](reader/s3reader) | [S3 Writer](writer/s3writer) | 兼容 MinIO 及各类 S3 协议对象存储 |
-| Excel | [Excel Reader](reader/excelreader) | [Excel Writer](writer/excelwriter) | 支持 `.xls` / `.xlsx` |
-| FTP / SFTP | [FTP Reader](reader/ftpreader) | [FTP Writer](writer/ftpwriter) | 远程文件采集与导出 |
-| Text / CSV | [Text File Reader](reader/txtfilereader) | [Text File Writer](writer/txtfilewriter) | 本地文本与分隔符文件 |
-| JSON File | [JSON File Reader](reader/jsonfilereader) | — | 支持结构化 JSON 文件抽取 |
-| HTTP / REST | [HTTP Reader](reader/httpreader) | — | 支持 REST API 分页与认证采集 |
+| HDFS（Text/CSV/Parquet/ORC + Gzip/Snappy/Zstd/LZ4 + Kerberos） | 纯 Go 原生 | [hdfsreader](reader/hdfsreader) | [hdfswriter](writer/hdfswriter) |
+| Apache Hive | 纯 Go 原生（`hive-go`） | [hivereader](reader/hivereader) | —（推荐经 `hdfswriter` 写表目录） |
+| Amazon S3 / MinIO | 纯 Go 原生 | [s3reader](reader/s3reader) | [s3writer](writer/s3writer) |
+| FTP / SFTP | 纯 Go 原生 | [ftpreader](reader/ftpreader) | [ftpwriter](writer/ftpwriter) |
+| Excel (`.xlsx`) | 纯 Go 原生 | [excelreader](reader/excelreader) | [excelwriter](writer/excelwriter) |
+| JSON 文件 | 纯 Go 原生 | [jsonfilereader](reader/jsonfilereader) | [jsonfilewriter](writer/jsonfilewriter) |
+| 文本 / CSV 文件 | 纯 Go 原生 | [txtfilereader](reader/txtfilereader) | [txtfilewriter](writer/txtfilewriter) |
+| HTTP / REST | 纯 Go 原生 | [httpreader](reader/httpreader) | [httpwriter](writer/httpwriter) |
+| 内存流（压测与调试） | 纯 Go 原生 | [streamreader](reader/streamreader) | [streamwriter](writer/streamwriter) |
 
-## NoSQL 与搜索引擎
+---
 
-| 数据源 | 读取插件（Reader） | 写入插件（Writer） | 说明 |
+## NoSQL、搜索引擎、时序与消息队列
+
+| 数据源 | 实现方式 | Reader | Writer |
 | --- | --- | --- | --- |
-| Elasticsearch | [Elasticsearch Reader](reader/elasticsearchreader) | [Elasticsearch Writer](writer/elasticsearchwriter) | 支持 Bulk 写入与 Scroll 查询 |
-| MongoDB | [MongoDB Reader](reader/mongodbreader) | [MongoDB Writer](writer/mongodbwriter) | 支持嵌套文档与聚合筛选 |
-| Redis | [Redis Reader](reader/redisreader) | [Redis Writer](writer/rediswriter) | 支持常见数据结构与批量写入 |
-| Cassandra | [Cassandra Reader](reader/cassandrareader) | [Cassandra Writer](writer/cassandrawriter) | 分布式宽列存储 |
-| HBase 2.0+ | [HBase 2.0.x Reader](reader/hbase20xreader) | — | 原生 API 读取 |
-| HBase 2.0+ SQL (Phoenix) | [HBase 2.0.x SQL Reader](reader/hbase20xsqlreader) | [HBase 2.0.x SQL Writer](writer/hbase20xsqlwriter) | 通过 Phoenix Thin/Thick 客户端读写 |
-
-## 时序、消息流与测试工具
-
-| 数据源 | 读取插件（Reader） | 写入插件（Writer） | 说明 |
-| --- | --- | --- | --- |
-| Apache Kafka | [Kafka Reader](reader/kafkareader) | [Kafka Writer](writer/kafkawriter) | 支持按 Offset / 时间范围批量同步 |
-| TDengine | [TDengine Reader](reader/tdenginereader) | [TDengine Writer](writer/tdenginewriter) | 物联网时序数据库 |
-| InfluxDB 2 | [InfluxDB 2 Reader](reader/influxdb2reader) | [InfluxDB 2 Writer](writer/influxdb2writer) | 支持 Flux 查询与 Line Protocol 写入 |
-| Apache IoTDB | [IoTDB Reader](reader/iotdbreader) | [IoTDB Writer](writer/iotdbwriter) | 工业物联网时序数据库 |
-| Stream（内存/终端） | [Stream Reader](reader/streamreader) | [Stream Writer](writer/streamwriter) | 造数、压测与本地调试 |
+| Elasticsearch / OpenSearch | 纯 Go 原生 | [elasticsearchreader](reader/elasticsearchreader) | [elasticsearchwriter](writer/elasticsearchwriter) |
+| MongoDB | 纯 Go 原生 | [mongodbreader](reader/mongodbreader) | [mongodbwriter](writer/mongodbwriter) |
+| Redis | 纯 Go 原生 | [redisreader](reader/redisreader) | [rediswriter](writer/rediswriter) |
+| Apache Cassandra | 纯 Go 原生 | [cassandrareader](reader/cassandrareader) | [cassandrawriter](writer/cassandrawriter) |
+| Apache Kafka | 纯 Go 原生（`franz-go`） | [kafkareader](reader/kafkareader) | [kafkawriter](writer/kafkawriter) |
+| TDengine | 纯 Go 原生 | [tdenginereader](reader/tdenginereader) | [tdenginewriter](writer/tdenginewriter) |
+| InfluxDB 2 | 纯 Go 原生 | [influxdb2reader](reader/influxdb2reader) | [influxdb2writer](writer/influxdb2writer) |
+| Apache IoTDB | 纯 Go 原生 | [iotdbreader](reader/iotdbreader) | [iotdbwriter](writer/iotdbwriter) |

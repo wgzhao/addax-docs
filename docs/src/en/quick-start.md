@@ -1,66 +1,110 @@
 # Quick Start
 
-## Prerequisites
+Addax Go Engine ships as a single static binary with no JVM required.
 
-- Operating system: Linux or macOS
-- Java runtime: JDK 17 or higher (not required when using the Docker image)
+## 1. Install Addax
 
-## Install Addax
+### Option 1: Pre-built Release Archive (Recommended)
 
-### Using Docker
+Download the tarball for your platform from [GitHub Releases](https://github.com/wgzhao/Addax/releases) and extract it:
 
-The fastest way to try Addax is via the official Docker image:
-
-```shell
-docker run -it --rm quay.io/wgzhao/addax:latest /opt/addax/bin/addax.sh /opt/addax/job/job.json
+```bash
+tar -xzf addax-<version>-linux-amd64.tar.gz
+cd addax-<version>
 ```
 
-::: tip {no-title}
-Want to run a job right away? The Docker image bundles the runtime so you do not need to install JDK locally.
-:::
+Extracted layout:
 
-### One-line Installer
-
-Install the latest release on Linux or macOS with a single command:
-
-```shell
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/wgzhao/Addax/master/install.sh)"
+```text
+addax-<version>/
+├── bin/
+│   ├── addax          # Static binary with all 73 built-in plugins
+│   └── addax.sh       # Thin wrapper for legacy scheduler compatibility
+├── conf/
+│   └── core.json      # Optional global defaults (zero-config if omitted)
+├── job/
+│   └── job.json       # Sample job
+├── log/               # Per-run job logs
+├── LICENSE
+└── README.md
 ```
 
-By default, Addax installs to `/usr/local/addax` on macOS and `/opt/addax` on Linux. You can also download release archives from the [GitHub Releases](https://github.com/wgzhao/Addax/releases) page.
+### Option 2: Build from Source
 
-### Build from Source
+Requires Go 1.24+:
 
-```shell
-git clone https://github.com/wgzhao/addax.git
-cd addax
-mvn clean package
-mvn package assembly:single
-cd target/addax/addax-<version>
+```bash
+git clone -b next https://github.com/wgzhao/Addax.git
+cd Addax
+
+# Build native binary into bin/addax
+make build
+
+# Cross-compile static Linux amd64 binary into bin/addax-linux
+make build-linux
+
+# Install to /opt/app/addax (preserves existing conf/core.json)
+make install
+# Or customize destination
+make install PREFIX=/usr/local/addax
 ```
 
-## Run Your First Sync Job
+---
 
-Addax jobs are defined in JSON. The following example reads 10 synthetic records from memory using `streamreader` and prints them to stdout with `streamwriter`. Save it as `job/test.json`:
+## 2. Verify Installation
 
-<<<@/public/assets/jobs/quickstart.json
-
-Run the job:
-
-```shell
-bin/addax.sh job/test.json
+```bash
+./bin/addax --version
+./bin/addax --list-plugins
 ```
 
-You should see output similar to:
+---
 
-<<<@/public/assets/output/quickstart.txt
+## 3. Run Your First Job
 
-::: success Job succeeded
-When you see similar summary output with 0 error records, your first Addax sync job is up and running.
-:::
+Use the bundled `job/job.json` (`streamreader` -> `streamwriter`, zero external dependencies):
+
+```bash
+# 1. Static validation (no data read/write)
+./bin/addax --check job/job.json
+
+# 2. Preview splits and inferred schema
+./bin/addax --dry-run job/job.json
+
+# 3. Execute
+./bin/addax job/job.json
+```
+
+Logs and summary stats are written simultaneously to stderr and `log/addax_job_<timestamp>_<pid>.log`:
+
+```text
+Splits                    :   1 (exec=1 skip=0)
+Memory (heap/sys)         : 4.30MB/18.35MB (gc=1)
+Job start  at             : 2026-12-26 16:41:10
+Job end    at             : 2026-12-26 16:41:10
+Job took secs             :              0.002s
+Total   bytes             :                 348
+Average   bps             :            0.17MB/s
+Average   rps             :           5000rec/s
+Number of rec             :                  10
+Failed record             :                   0
+```
+
+---
+
+## 4. Legacy Scheduler Compatibility (`bin/addax.sh`)
+
+Existing schedulers (such as `addax-admin`, DolphinScheduler, or Airflow) that invoke `bin/addax.sh` work without changes:
+
+```bash
+./bin/addax.sh -p "-Dbiz_date=20261226" -L info job/orders.json
+./bin/addax.sh -j "-Xmx2G" -l /var/log/addax -L debug job/orders.json
+```
+
+---
 
 ## Next Steps
 
-- Generate ready-to-run database or HDFS job configs automatically with [`bin/addax.sh gen`](gen)
-- Learn full configuration options in [Job Configuration](job-setup)
-- Browse all 74 built-in connectors in [Plugins Overview](plugins)
+- [Job Configuration](job-setup) — JSON/JSONC/YAML, `conf/core.json` precedence, and variables
+- [Command Line](commandline) — `--resume`, rate limits, and log levels
+- [Plugins Overview](plugins) — all 73 built-in reader and writer plugins

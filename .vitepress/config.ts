@@ -2,40 +2,39 @@ import type { HeadConfig } from 'vitepress'
 import { defineVersionedConfig } from '@viteplus/versions'
 
 const readerPlugins = [
-  { path: 'reader/accessreader', name: 'Access Reader' },
   { path: 'reader/bigqueryreader', name: 'BigQuery Reader' },
   { path: 'reader/cassandrareader', name: 'Cassandra Reader' },
   { path: 'reader/clickhousereader', name: 'ClickHouse Reader' },
   { path: 'reader/databendreader', name: 'Databend Reader' },
+  { path: 'reader/db2reader', name: 'DB2 Reader' },
   { path: 'reader/dbfreader', name: 'DBF Reader' },
-  { path: 'reader/deltalakereader', name: 'Delta Lake Reader' },
+  { path: 'reader/dmreader', name: 'DM (达梦) Reader' },
   { path: 'reader/dorisreader', name: 'Doris Reader' },
-  { path: 'reader/duckdbreader', name: 'DuckDB Reader' },
   { path: 'reader/elasticsearchreader', name: 'Elasticsearch Reader' },
   { path: 'reader/excelreader', name: 'Excel Reader' },
-  { path: 'reader/ftpreader', name: 'FTP Reader' },
+  { path: 'reader/ftpreader', name: 'FTP / SFTP Reader' },
+  { path: 'reader/greenplumreader', name: 'Greenplum Reader' },
   { path: 'reader/hanareader', name: 'HANA Reader' },
-  { path: 'reader/hbase20xreader', name: 'HBase 2.0.x Reader' },
-  { path: 'reader/hbase20xsqlreader', name: 'HBase 2.0.x SQL Reader' },
   { path: 'reader/hdfsreader', name: 'HDFS Reader' },
   { path: 'reader/hivereader', name: 'Hive Reader' },
   { path: 'reader/httpreader', name: 'HTTP Reader' },
-  { path: 'reader/icebergreader', name: 'Iceberg Reader' },
   { path: 'reader/influxdb2reader', name: 'InfluxDB 2 Reader' },
   { path: 'reader/iotdbreader', name: 'IoTDB Reader' },
+  { path: 'reader/jdbcbridgereader', name: 'JDBC Bridge Reader' },
   { path: 'reader/jsonfilereader', name: 'JSON File Reader' },
   { path: 'reader/kafkareader', name: 'Kafka Reader' },
-  { path: 'reader/kudureader', name: 'Kudu Reader' },
+  { path: 'reader/kingbasereader', name: 'Kingbase (人大金仓) Reader' },
   { path: 'reader/mongodbreader', name: 'MongoDB Reader' },
   { path: 'reader/mysqlreader', name: 'MySQL Reader' },
+  { path: 'reader/oceanbasereader', name: 'OceanBase Reader' },
   { path: 'reader/oraclereader', name: 'Oracle Reader' },
-  { path: 'reader/paimonreader', name: 'Paimon Reader' },
   { path: 'reader/postgresqlreader', name: 'PostgreSQL Reader' },
   { path: 'reader/rdbmsreader', name: 'RDBMS Reader' },
   { path: 'reader/redisreader', name: 'Redis Reader' },
   { path: 'reader/s3reader', name: 'S3 Reader' },
   { path: 'reader/sqlitereader', name: 'SQLite Reader' },
   { path: 'reader/sqlserverreader', name: 'SQL Server Reader' },
+  { path: 'reader/starrocksreader', name: 'StarRocks Reader' },
   { path: 'reader/streamreader', name: 'Stream Reader' },
   { path: 'reader/sybasereader', name: 'Sybase Reader' },
   { path: 'reader/tdenginereader', name: 'TDengine Reader' },
@@ -43,31 +42,31 @@ const readerPlugins = [
 ]
 
 const writerPlugins = [
-  { path: 'writer/accesswriter', name: 'Access Writer' },
   { path: 'writer/bigquerywriter', name: 'BigQuery Writer' },
   { path: 'writer/cassandrawriter', name: 'Cassandra Writer' },
   { path: 'writer/clickhousewriter', name: 'ClickHouse Writer' },
   { path: 'writer/databendwriter', name: 'Databend Writer' },
+  { path: 'writer/db2writer', name: 'DB2 Writer' },
   { path: 'writer/dbfwriter', name: 'DBF Writer' },
-  { path: 'writer/deltalakewriter', name: 'Delta Lake Writer' },
+  { path: 'writer/dmwriter', name: 'DM (达梦) Writer' },
   { path: 'writer/doriswriter', name: 'Doris Writer' },
-  { path: 'writer/duckdbwriter', name: 'DuckDB Writer' },
   { path: 'writer/elasticsearchwriter', name: 'Elasticsearch Writer' },
   { path: 'writer/excelwriter', name: 'Excel Writer' },
-  { path: 'writer/ftpwriter', name: 'FTP Writer' },
+  { path: 'writer/ftpwriter', name: 'FTP / SFTP Writer' },
   { path: 'writer/greenplumwriter', name: 'Greenplum Writer' },
   { path: 'writer/hanawriter', name: 'HANA Writer' },
-  { path: 'writer/hbase20xsqlwriter', name: 'HBase 2.0.x SQL Writer' },
   { path: 'writer/hdfswriter', name: 'HDFS Writer' },
-  { path: 'writer/icebergwriter', name: 'Iceberg Writer' },
+  { path: 'writer/httpwriter', name: 'HTTP Writer' },
   { path: 'writer/influxdb2writer', name: 'InfluxDB 2 Writer' },
   { path: 'writer/iotdbwriter', name: 'IoTDB Writer' },
+  { path: 'writer/jdbcbridgewriter', name: 'JDBC Bridge Writer' },
+  { path: 'writer/jsonfilewriter', name: 'JSON File Writer' },
   { path: 'writer/kafkawriter', name: 'Kafka Writer' },
-  { path: 'writer/kuduwriter', name: 'Kudu Writer' },
+  { path: 'writer/kingbasewriter', name: 'Kingbase (人大金仓) Writer' },
   { path: 'writer/mongodbwriter', name: 'MongoDB Writer' },
   { path: 'writer/mysqlwriter', name: 'MySQL Writer' },
+  { path: 'writer/oceanbasewriter', name: 'OceanBase Writer' },
   { path: 'writer/oraclewriter', name: 'Oracle Writer' },
-  { path: 'writer/paimonwriter', name: 'Paimon Writer' },
   { path: 'writer/postgresqlwriter', name: 'PostgreSQL Writer' },
   { path: 'writer/rdbmswriter', name: 'RDBMS Writer' },
   { path: 'writer/rediswriter', name: 'Redis Writer' },
@@ -116,14 +115,13 @@ const enSidebar = [
   ]},
   { text: 'Core Guides', items: [
     { text: 'Job Configuration', link: '/en/job-setup' },
-    { text: 'Job Config Generation', link: '/en/gen' },
     { text: 'Transformer', link: '/en/transformer' },
     { text: 'Encrypt Password', link: '/en/encrypt-password' },
+    { text: 'Shared JDBC Bridge', link: '/en/jdbc-bridge' },
   ]},
   { text: 'Operations', items: [
     { text: 'Command Line', link: '/en/commandline' },
-    { text: 'HTTP Server', link: '/en/server' },
-    { text: 'Stats Report', link: '/en/statistic-report' },
+    { text: 'Logging & Stats', link: '/en/statistic-report' },
   ]},
   { text: 'Plugins', items: [
     { text: 'Plugins Overview', link: '/en/plugins' },
@@ -151,14 +149,13 @@ const zhSidebar = [
   ]},
   { text: '核心配置', items: [
     { text: '作业配置', link: '/job-setup' },
-    { text: '作业配置生成', link: '/gen' },
     { text: '数据转换', link: '/transformer' },
     { text: '密码加密', link: '/encrypt-password' },
+    { text: '共享 JDBC Bridge', link: '/jdbc-bridge' },
   ]},
   { text: '运行与运维', items: [
     { text: '命令行', link: '/commandline' },
-    { text: 'HTTP 服务端', link: '/server' },
-    { text: '统计报告', link: '/statistic-report' },
+    { text: '日志与统计', link: '/statistic-report' },
   ]},
   { text: '插件参考', items: [
     { text: '插件总览', link: '/plugins' },
@@ -211,9 +208,9 @@ export default defineVersionedConfig({
     // version list from the archive subfolders only, and the switcher renders
     // currentVersion separately whenever you are not on it, so a version number
     // that also exists in the archive would be listed twice on every archived page.
-    current: 'master',
+    current: 'next',
     // Stay on @viteplus/versions 2.x: v3 publishes every version under its own
-    // segment and turns `/` into a redirect to `/master/`, which would break
+    // segment and turns `/` into a redirect to `/next/`, which would break
     // every existing Addax docs URL and the clean-URL contract in the README.
     sources: 'src',
     archive: 'archive',
@@ -223,7 +220,7 @@ export default defineVersionedConfig({
     }
   },
   title: SITE_TITLE,
-  description: 'A fast, versatile, open-source ETL tool for 34+ RDBMS, OLAP, lakehouse, and NoSQL data sources',
+  description: 'A high-throughput, pure-Go offline batch data ingestion engine with 73 built-in reader & writer plugins across RDBMS, OLAP, HDFS/S3, and NoSQL sources',
   // Vercel already 308-redirects /page.html to /page, so without this the sitemap
   // and every og:url would point at a redirect instead of the served URL.
   cleanUrls: true,
@@ -330,8 +327,8 @@ export default defineVersionedConfig({
           formatOptions: { dateStyle: 'medium', forceLocale: true }
         },
         footer: {
-          message: 'Released under the <a href="https://github.com/wgzhao/Addax/blob/master/LICENSE">Apache License 2.0</a>.',
-          copyright: 'Copyright © 2018-present <a href="https://github.com/wgzhao">Steven Zhao</a>'
+          message: 'Released under the <a href="https://github.com/wgzhao/Addax/blob/next/LICENSE">Apache License 2.0</a>.',
+          copyright: 'Copyright © 2019-present <a href="https://github.com/wgzhao">Steven Zhao</a>'
         },
         socialLinks: [
           { icon: 'github', link: 'https://github.com/wgzhao/addax' }
@@ -390,8 +387,8 @@ export default defineVersionedConfig({
     externalLinkIcon: true,
     gradedContainers: true,
     footer: {
-      message: '基于 <a href="https://github.com/wgzhao/Addax/blob/master/LICENSE">Apache License 2.0</a> 发布。',
-      copyright: 'Copyright © 2018-present <a href="https://github.com/wgzhao">Steven Zhao</a>'
+      message: '基于 <a href="https://github.com/wgzhao/Addax/blob/next/LICENSE">Apache License 2.0</a> 发布。',
+      copyright: 'Copyright © 2019-present <a href="https://github.com/wgzhao">Steven Zhao</a>'
     }
   }
 })

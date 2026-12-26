@@ -1,152 +1,70 @@
-# 任务结果上报
+# 日志与统计报告
 
-## 快速介绍
+Addax 在执行作业时会同时将结构化日志输出到**终端（stderr）**并自动落盘至 **`log/` 目录**，兼顾交互式排查与运维审计。
 
-主要用于将任务执行的结果上报给指定服务器，Addax 使用 HTTP 协议以 POST 方式把上报数据以 JSON 格式发送给指定的服务接口。
+## 1. 日志落盘规则
 
-发送的数据类似如下：
+- **默认目录**：
+  - 安装目录结构（`<addax_home>/bin/addax`）自动落盘到 `<addax_home>/log/`；
+  - 独立运行单二进制时落盘到当前工作目录 `./log/`。
+- **自定义目录**：通过 `--log-dir <dir>` 或环境变量 `ADDAX_LOG_DIR` 指定；传入 `--no-log-file` 或 `--log-dir=none` 关闭落盘。
+- **文件命名**：`addax_<jobName>_<YYYYMMDD_HHMMSS>_<pid>.log`，单机并发运行上百个任务时天然隔离、绝不互相覆盖。
 
-```json
-{
-  "jobName": "test",
-  "startTimeStamp": 1587971621,
-  "endTimeStamp": 1587971621,
-  "totalCosts": 10,
-  "totalBytes": 330,
-  "byteSpeedPerSecond": 33,
-  "recordSpeedPerSecond": 1,
-  "totalReadRecords": 6,
-  "totalErrorRecords": 0,
-  "jobContent": {
-    "配置内容省略": "此处为实际任务配置"
-  }
-}
+---
+
+## 2. 日志级别控制
+
+通过 `-L` / `--log-level`（或环境变量 `ADDAX_LOG_LEVEL`）控制输出详细程度：
+
+| 级别 | 说明 |
+| --- | --- |
+| `debug` | 输出完整排查信息：列 Schema 明细、每个 Split 的 ID 与 Payload、内存池槽位、Writer `Prepare` 耗时、单 Split 启停与行数耗时 |
+| `info` | **默认级别**。输出版本 Banner、脱敏作业配置、启动摘要、分片规划、周期进度汇报与最终统计表 |
+| `warn` | 仅输出告警与错误 |
+| `error` | 仅输出错误信息 |
+| `off` | 关闭常规运行日志 |
+
+```bash
+# 排查分片或类型转换问题时开启 debug
+addax -L debug job/orders.json
+
+# 兼容旧脚本
+bin/addax.sh -L debug job/orders.json
 ```
 
-服务接口在 `$ADDAX/conf/core.json` 文件中的 `core.server.address` 中定义，比如：
+---
 
-```json
-{
-  "core": {
-    "server": {
-      "address": "http://localhost:9090/api/v1/addax/jobReport",
-      "timeout": 5
-    }
-  }
-}
+## 3. 输出结构与统计报告
+
+每次运行在 `info` 级别下依次输出：
+
+1. **版本 Banner**：Addax ASCII 标识与版本号；
+2. **脱敏作业配置**：自动遮蔽 `password`、`secret`、`token`、`accessKey` 等字段后的最终解析 JSON；
+3. **运行期摘要**：作业 ID、读写插件、并发通道、分片规划与周期性进度汇报（间隔由 `reportInterval` 或 `--report-interval` 控制）；
+4. **最终统计表**：兼容既有统计解析脚本的标准 8 项指标（并在其上方附带分片与 Go 内存/GC 概况）：
+
+```text
+2026-12-26 16:41:10.640 INFO  summary    - 
+Splits                    :  16 (exec=16 skip=0)
+Memory (heap/sys)         : 10.08MB/21.96MB (gc=3)
+Job start  at             : 2026-12-26 16:41:10
+Job end    at             : 2026-12-26 16:41:10
+Job took secs             :              0.052s
+Total   bytes             :            79995904
+Average   bps             :         1480.01MB/s
+Average   rps             :       19399364rec/s
+Number of rec             :             1000000
+Failed record             :                   0
 ```
 
-这里的 `http://localhost:9090/api/v1/addax/jobReport` 接口服务需要自行开发，我们可以使用 Python 的 `flask` 快速开发这样的一个接口服务：
-
-```python
-#!/bin/env python3
-# pip install flask
-from flask import Flask, request, jsonify
-
-app = Flask(__name__)
-
-# 定义 POST 接口
-@app.route('/api/v1/addax/jobReport', methods=['POST'])
-def process_job():
-    # 检查请求是否为 JSON 格式
-    if not request.is_json:
-        return jsonify({"error": "Invalid request. JSON data is expected."}), 400
-
-    data = request.get_json()  # 获取 JSON 数据
-
-    # 打印接收到的 JSON 数据
-    print("Received JSON data:", data)
-
-    # 可以在这里添加具体的数据处理逻辑
-    # 比如保存到数据库表
-
-    # 返回成功响应
-    return jsonify({"message": "Job data received successfully.", "received_data": data}), 200
-
-if __name__ == "__main__":
-    app.run(host='0.0.0.0', port=9090, debug=True)
-```
-
-Java 代码示例可以参考 [AddaxReportController.java](https://github.com/wgzhao/addax-admin/blob/master/src/main/java/com/wgzhao/addax/admin/controller/AddaxReportController.java)
-
-上述参数说明如下：
-
-| 参数                    | 描述          | 必选 | 默认值      |
-|-----------------------|-------------|----|----------|
-| jobName               | 任务名         | 是  | jobName  |
-| startTimeStamp        | 任务执行的开始时间   | 是  | 无        |
-| endTimeStamp          | 任务执行的结束时间   | 是  | 无        |
-| totalCosts            | 任务总计耗时(s)   | 是  | 无        |
-| totalBytes            | 任务读写总字节数    | 是  | 无        |
-| byteSpeedPerSecond    | 任务平均流量      | 是  | 无        |
-| recordSpeedPerSecond  | 记录写入速度      | 是  | 无        |
-| totalReadRecords      | 读出记录总数      | 是  | 0        |
-| totalErrorRecords     | 读写失败总数      | 是  | 0        |
-| jobContent            | 本次任务的json文件 | 是  | 无        |
-
-上述参数只有 `jobName` 可以通过自行传递参数的时候设定，当你以
-
-```shell
-bin/addax.sh -p "-DjobName=test" job/job.json
-```
-
-执行采集任务时，POST 传递给接口的 `jobName` 就是上述指定的 `test` 值。
-
-如果不指定，则 `Addax` 程序内部会生成 `jobName` 值，但生成的逻辑是假定你的采集任务是写数据到 Hadoop HDFS 文件系统上。
-具体逻辑如下：
-
-1. 检查 JSON 文件中 `writer` 插件是否存在 `writer.parameter.path` 值，如果没有，则设定值为 `jobName`，否则
-2. 取 `writer.parameter.path` 值，按 `/` 分割后取第 2、3 列并用点（`.`）拼接而成，其含义为库名及表名
-
-假定你的 json 任务文件配置如下：
-
-```json
-{
-  "job": {
-    "setting": {
-      "speed": {
-        "byte": -1,
-        "channel": 1
-      }
-    },
-    "content": {
-      "reader": {
-        "name": "mysqlreader",
-        "parameter": {
-          "username": "username",
-          "password": "password",
-          "column": [
-            "*"
-          ],
-          "autoPk": "true",
-          "connection": {
-            "table": [
-              "tbl"
-            ],
-            "jdbcUrl": "jdbc:mysql://example.com:3306/example_db"
-          },
-          "where": ""
-        }
-      },
-      "writer": {
-        "name": "hdfswriter",
-        "parameter": {
-          "defaultFS": "hdfs://yytz",
-          "fileType": "orc",
-          "path": "/ods/odstl/tbl/logdate=${logdate}",
-          "fileName": "addax",
-          "column": [
-            "省略的字段配置"
-          ],
-          "writeMode": "overwrite",
-          "fieldDelimiter": "\u0001",
-          "compress": "lz4",
-          "haveKerberos": "false"
-        }
-      }
-    }
-  }
-}
-```
-
-那么先取出 `/ods/odstl/tbl/logdate=${logdate}`，然后按照 `/` 切分，获取第二项 `odstl`，第三项 `tbl`，然后拼接成 `odstl.tbl` 这个值就是 `jobName` 值
+| 指标 | 说明 |
+| --- | --- |
+| `Splits` | 总分片数、本次执行分片数（`exec`）与断点续传跳过分片数（`skip`） |
+| `Memory (heap/sys)` | Go 运行时堆内存 / 进程向操作系统申请内存 / GC 次数 |
+| `Job start at` / `Job end at` | 作业开始与结束时间 |
+| `Job took secs` | 作业总耗时（毫秒精度） |
+| `Total bytes` | 传输总字节数 |
+| `Average bps` | 平均字节吞吐率（MB/s） |
+| `Average rps` | 平均记录吞吐率（rec/s） |
+| `Number of rec` | 成功传输总记录数 |
+| `Failed record` | 脏数据 / 失败记录数（默认 Fail-Fast 为 `0`） |

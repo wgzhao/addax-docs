@@ -1,7 +1,7 @@
 ---
 layout: page
-title: Addax — 异构数据源，一份 JSON 搞定同步
-description: 快速、通用的开源 ETL 工具，内置 74 个读写插件，覆盖 36+ 关系型、分析型、数据湖与 NoSQL 数据源，支持 bin/addax.sh gen 一键生成配置与 HTTP 服务端模式。
+title: Addax — 纯 Go 单二进制离线批量数据采集引擎
+description: 新一代纯 Go 离线批量数据采集引擎，单一静态二进制内置 73 个读写插件，采用列式批处理与有界内存池，支持分片级断点续传与共享 JDBC Bridge。
 sidebar: false
 aside: false
 ---

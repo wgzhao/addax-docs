@@ -9,15 +9,17 @@ RDBMS Reader is also the base class of other relational database reader plugins.
 - [PostgreSQL Reader](postgresqlreader)
 - [ClickHouse Reader](clickhousereader)
 - [SQLServer Reader](sqlserverreader)
-- [Access Reader](accessreader)
 - [Databend Reader](databendreader)
 - [HANA Reader](hanareader)
 - [Sybase Reader](sybasereader)
 - [SQLite Reader](sqlitereader)
-- [DuckDB Reader](duckdbreader)
+- [DM Reader](dmreader)
+- [Kingbase Reader](kingbasereader)
+- [DB2 Reader](db2reader)
+- [OceanBase Reader](oceanbasereader)
 
-::: warning Prefer a dedicated plugin
-If a dedicated database reader plugin is already provided, use it. Consider this generic plugin only when the target database has no dedicated plugin; before use you also need to complete the driver configuration described below, otherwise the job fails at startup.
+::: warning Prefer a dedicated native plugin
+Use a dedicated pure-Go plugin whenever available. In the Go engine, `rdbmsreader` routes through the shared [addax-jdbc-bridge](../jdbc-bridge) daemon; place vendor JDBC JARs under `bridge/jdbc-bridge/drivers/`.
 :::
 
 ## Configure Driver

@@ -18,7 +18,7 @@
 					"column":[
 						{
 							"type":"string",
-							"value":"DataX"
+							"value":"Addax"
 						},
 						{
 							"type":"long",

@@ -9,15 +9,17 @@ At the same time, RDBMS Writer is also the base class for other relational datab
 - [PostgreSQL Writer](postgresqlwriter)
 - [ClickHouse Writer](clickhousewriter)
 - [SQLServer Writer](sqlserverwriter)
-- [Access Writer](accesswriter)
 - [Databend Writer](databendwriter)
 - [HANA Writer](hanawriter)
 - [Sybase Writer](sybasewriter)
 - [SQLite Writer](sqlitewriter)
-- [DuckDB Writer](duckdbwriter)
+- [DM Writer](dmwriter)
+- [Kingbase Writer](kingbasewriter)
+- [DB2 Writer](db2writer)
+- [OceanBase Writer](oceanbasewriter)
 
-::: warning Prefer a dedicated plugin
-If a dedicated database writer plugin exists, use it. Only fall back to this generic plugin when your database has no dedicated plugin, and configure the driver described below first — otherwise the job fails at startup.
+::: warning Prefer a dedicated native plugin
+Use a dedicated pure-Go plugin whenever available. In the Go engine, `rdbmswriter` routes through the shared [addax-jdbc-bridge](../jdbc-bridge) daemon; place vendor JDBC JARs under `bridge/jdbc-bridge/drivers/`.
 :::
 
 ## Configure Driver

@@ -30,61 +30,58 @@ const heroScenarios = computed<HeroScenario[]>(() => [
     label: 'MySQL → ClickHouse',
     color: '#4573fb',
     badge: isZh.value ? '关系型 → 分析型' : 'RDBMS → OLAP',
-    cmd: `bin/addax.sh gen mysql://root@10.0.0.12:3306/ods --table orders \\
-  --to clickhouse://default@10.0.0.20:8123/dw --table orders \\
-  --channel 4 --output job/orders.json && bin/addax.sh job/orders.json`,
+    cmd: `addax job/mysql2clickhouse.json --channel 4 -p "-Dbiz_date=20261226"`,
     output: [
-      '[INFO] Probed 18 columns (PK: id), encrypted password with ${enc:...}',
-      '[INFO] Job started with 4 channels (mysqlreader -> clickhousewriter)',
-      'Total read records   :  1,284,532',
-      'Total write records  :  1,284,532  (0 errors)',
-      'Average speed        :  42,817 rec/s  |  38.6 MB/s  |  30.0s',
+      'INFO  engine     - starting job=job-1798279381 reader=mysqlreader writer=clickhousewriter channel=4',
+      'INFO  plan       - columns=18 splits=4 pending=4 skipped=0 resumed=false',
+      'Splits                    :   4 (exec=4 skip=0)',
+      'Memory (heap/sys)         : 14.20MB/28.50MB (gc=4)',
+      'Job took secs             :              2.418s',
+      'Number of rec             :             1284532',
     ],
   },
   {
     id: 'mysql-hdfs',
-    label: 'MySQL → HDFS (ORC)',
+    label: 'MySQL → HDFS (ORC + LZ4)',
     color: '#00c896',
-    badge: isZh.value ? '入湖同步' : 'Lake ingestion',
-    cmd: `bin/addax.sh gen mysql://root@10.0.0.12:3306/ods --table users \\
-  --to hdfs://namenode:8020/warehouse/ods/users \\
-  --file-type orc --compress SNAPPY --output job/users_hdfs.json`,
+    badge: isZh.value ? '纯 Go 入湖' : 'Pure-Go Lakehouse',
+    cmd: `addax job/mysql2hdfs_orc.json --channel 8 --max-memory 128`,
     output: [
-      '[INFO] Mapped 12 source columns to Hive ORC schema',
-      '[INFO] Writing /warehouse/ods/users/users__part0.orc (SNAPPY)',
-      'Total read records   :  856,210',
-      'Total write records  :  856,210  (0 errors)',
-      'Average speed        :  53,513 rec/s  |  61.2 MB/s  |  16.0s',
+      'INFO  engine     - starting job=job-1798279410 reader=mysqlreader writer=hdfswriter channel=8',
+      'INFO  plan       - columns=12 splits=8 pending=8 skipped=0 resumed=false',
+      'Splits                    :   8 (exec=8 skip=0)',
+      'Memory (heap/sys)         : 18.60MB/36.20MB (gc=6)',
+      'Job took secs             :              3.105s',
+      'Number of rec             :              856210',
     ],
   },
   {
-    id: 'pg-iceberg',
-    label: 'PostgreSQL → Iceberg',
+    id: 'resume',
+    label: isZh.value ? '断点续传 (--resume)' : 'Checkpoint Resume',
     color: '#7c5cff',
-    badge: isZh.value ? '现代数据湖' : 'Lakehouse',
-    cmd: `bin/addax.sh job/pg_to_iceberg.json \\
-  -p "-Dbiz_date_short=20261211 -Dchannel=8"`,
+    badge: isZh.value ? '分片幂等续传' : 'Split-level Resume',
+    cmd: `addax job/pg2doris.json --job-id ods_orders_20261226 \\
+  --state-dir /var/lib/addax/state --resume`,
     output: [
-      '[INFO] Connected postgresqlreader -> icebergwriter (REST Catalog)',
-      '[INFO] Partitioned write: dt=20261211, format=PARQUET',
-      'Total read records   :  3,420,000',
-      'Total write records  :  3,420,000  (0 errors)',
-      'Average speed        :  68,400 rec/s  |  84.5 MB/s  |  50.0s',
+      'INFO  plan       - columns=16 splits=16 pending=4 skipped=12 resumed=true',
+      'INFO  progress   - splits=16/16 (100.0%) | rows=1000000 | 88.40 MB/s',
+      'Splits                    :  16 (exec=4 skip=12)',
+      'Memory (heap/sys)         : 12.40MB/24.10MB (gc=3)',
+      'Number of rec             :             1000000',
     ],
   },
   {
-    id: 'server-api',
-    label: 'HTTP Server API',
+    id: 'jdbc-bridge',
+    label: isZh.value ? '达梦 DM → PostgreSQL' : 'DM → PostgreSQL (Bridge)',
     color: '#00d4ff',
-    badge: isZh.value ? '服务化调度' : 'Server mode',
-    cmd: `curl -X POST 'http://localhost:10601/api/submit?biz_date=20261211' \\
-  -H 'Content-Type: application/json' --data-binary @job/orders.json`,
+    badge: isZh.value ? '共享 JDBC Bridge' : 'Shared JDBC Bridge',
+    cmd: `addax job/dm2pg.json --channel 4 -L info`,
     output: [
-      'HTTP/1.1 200 OK',
-      '{ "taskId": "8f3c2a1d-9b4e-4c1a-8e2f-7d6b5a4c3e21" }',
-      '',
-      '# GET /api/status?taskId=8f3c2a1d-9b4e-4c1a-8e2f-7d6b5a4c3e21',
-      '{ "status": "SUCCESS", "result": "Job executed.", "error": "" }',
+      'INFO  engine     - starting job=job-1798279520 reader=dmreader writer=postgresqlwriter channel=4',
+      'INFO  plan       - columns=14 splits=4 pending=4 skipped=0 resumed=false',
+      'Splits                    :   4 (exec=4 skip=0)',
+      'Memory (heap/sys)         :  9.80MB/20.40MB (gc=2)',
+      'Number of rec             :              500000',
     ],
   },
 ])
@@ -148,25 +145,25 @@ const jobJsonRaw = `{
   }
 }`
 
-const genCmdRaw = `# 自动探测源表结构、主键并加密密码，秒级生成上方完整 JSON
-bin/addax.sh gen mysql://root@10.0.0.12:3306/ods --table orders \\
-  --to clickhouse://default@10.0.0.20:8123/dw --table orders \\
-  --password-env SRC_PASS \\
-  --channel 4 \\
-  --output job/orders.json
+const genCmdRaw = `# 1. 静态校验配置与插件初始化（不写入数据）
+addax --check job/orders.json
 
-# 运行作业
-bin/addax.sh job/orders.json`
+# 2. 仅规划分片与表结构预览
+addax --dry-run job/orders.json
 
-const genCmdRawEn = `# Probe source schema & primary key, encrypt password, and emit ready-to-run JSON
-bin/addax.sh gen mysql://root@10.0.0.12:3306/ods --table orders \\
-  --to clickhouse://default@10.0.0.20:8123/dw --table orders \\
-  --password-env SRC_PASS \\
-  --channel 4 \\
-  --output job/orders.json
+# 3. 正式运行（支持变量注入、断点续传与日志等级）
+addax job/orders.json -p "-Dbiz_date=20261226" \\
+  --job-id orders_20261226 --state-dir ./state --resume -L info`
 
-# Run the job
-bin/addax.sh job/orders.json`
+const genCmdRawEn = `# 1. Validate job configuration and plugin init without writing
+addax --check job/orders.json
+
+# 2. Plan splits and inspect inferred schema
+addax --dry-run job/orders.json
+
+# 3. Run with runtime variables, checkpoint resume, and log level
+addax job/orders.json -p "-Dbiz_date=20261226" \\
+  --job-id orders_20261226 --state-dir ./state --resume -L info`
 
 const jobJsonHighlighted = `<span class="tok-punc">{</span>
   <span class="tok-key">"job"</span><span class="tok-punc">:</span> <span class="tok-punc">{</span>
@@ -235,39 +232,36 @@ const connectors: ConnectorItem[] = [
   { name: 'PostgreSQL', logo: 'postgresql', category: 'rdbms', mode: 'R/W', slug: 'reader/postgresqlreader' },
   { name: 'Oracle', logo: 'oracle', category: 'rdbms', mode: 'R/W', slug: 'reader/oraclereader' },
   { name: 'SQL Server', logo: 'sqlserver', category: 'rdbms', mode: 'R/W', slug: 'reader/sqlserverreader' },
-  { name: 'SAP HANA', logo: 'sap', category: 'rdbms', mode: 'R/W', slug: 'reader/hanareader' },
-  { name: 'Greenplum', logo: 'greenplum', category: 'rdbms', mode: 'W', slug: 'writer/greenplumwriter' },
-  { name: 'Sybase', logo: 'sybase', category: 'rdbms', mode: 'R/W', slug: 'reader/sybasereader' },
+  { name: 'Greenplum', logo: 'greenplum', category: 'rdbms', mode: 'R/W', slug: 'reader/greenplumreader' },
   { name: 'SQLite', logo: 'sqlite', category: 'rdbms', mode: 'R/W', slug: 'reader/sqlitereader' },
-  { name: 'Access', logo: 'access', category: 'rdbms', mode: 'R/W', slug: 'reader/accessreader' },
   { name: 'DBF', logo: 'dbase', category: 'rdbms', mode: 'R/W', slug: 'reader/dbfreader' },
-  { name: 'RDBMS (JDBC)', logo: 'db2', category: 'rdbms', mode: 'R/W', slug: 'reader/rdbmsreader' },
+  { name: 'DM (达梦)', logo: 'db2', category: 'rdbms', mode: 'R/W', slug: 'reader/dmreader' },
+  { name: 'Kingbase (人大金仓)', logo: 'db2', category: 'rdbms', mode: 'R/W', slug: 'reader/kingbasereader' },
+  { name: 'OceanBase', logo: 'db2', category: 'rdbms', mode: 'R/W', slug: 'reader/oceanbasereader' },
+  { name: 'IBM DB2', logo: 'db2', category: 'rdbms', mode: 'R/W', slug: 'reader/db2reader' },
+  { name: 'SAP HANA', logo: 'sap', category: 'rdbms', mode: 'R/W', slug: 'reader/hanareader' },
+  { name: 'Sybase', logo: 'sybase', category: 'rdbms', mode: 'R/W', slug: 'reader/sybasereader' },
+  { name: 'JDBC Bridge / RDBMS', logo: 'db2', category: 'rdbms', mode: 'R/W', slug: 'reader/jdbcbridgereader' },
   // OLAP
-  { name: 'Google BigQuery', logo: 'bigquery', category: 'olap', mode: 'R/W', slug: 'reader/bigqueryreader' },
   { name: 'ClickHouse', logo: 'clickhouse', category: 'olap', mode: 'R/W', slug: 'reader/clickhousereader' },
   { name: 'Apache Doris', logo: 'doris', category: 'olap', mode: 'R/W', slug: 'reader/dorisreader' },
-  { name: 'StarRocks', logo: 'starrocks', category: 'olap', mode: 'W', slug: 'writer/starrockswriter' },
+  { name: 'StarRocks', logo: 'starrocks', category: 'olap', mode: 'R/W', slug: 'reader/starrocksreader' },
   { name: 'Databend', logo: 'databend', category: 'olap', mode: 'R/W', slug: 'reader/databendreader' },
-  { name: 'DuckDB', logo: 'duckdb', category: 'olap', mode: 'R/W', slug: 'reader/duckdbreader' },
+  { name: 'Google BigQuery', logo: 'bigquery', category: 'olap', mode: 'R/W', slug: 'reader/bigqueryreader' },
   // Lake & File
-  { name: 'Apache Iceberg', logo: 'iceberg', category: 'lake', mode: 'R/W', slug: 'reader/icebergreader' },
-  { name: 'Delta Lake', logo: 'deltalake', category: 'lake', mode: 'R/W', slug: 'reader/deltalakereader' },
-  { name: 'Apache Paimon', logo: 'paimon', category: 'lake', mode: 'R/W', slug: 'reader/paimonreader' },
+  { name: 'HDFS (Text/ORC/Parquet)', logo: 'hdfs', category: 'lake', mode: 'R/W', slug: 'reader/hdfsreader' },
   { name: 'Apache Hive', logo: 'hive', category: 'lake', mode: 'R', slug: 'reader/hivereader' },
-  { name: 'Apache Kudu', logo: 'kudu', category: 'lake', mode: 'R/W', slug: 'reader/kudureader' },
-  { name: 'HDFS', logo: 'hdfs', category: 'lake', mode: 'R/W', slug: 'reader/hdfsreader' },
   { name: 'Amazon S3', logo: 's3', category: 'lake', mode: 'R/W', slug: 'reader/s3reader' },
   { name: 'Excel', logo: 'excel', category: 'lake', mode: 'R/W', slug: 'reader/excelreader' },
   { name: 'FTP / SFTP', logo: 'ftp', category: 'lake', mode: 'R/W', slug: 'reader/ftpreader' },
-  { name: 'JSON File', logo: 'json', category: 'lake', mode: 'R', slug: 'reader/jsonfilereader' },
+  { name: 'JSON File', logo: 'json', category: 'lake', mode: 'R/W', slug: 'reader/jsonfilereader' },
   { name: 'Text / CSV', logo: 'stream', category: 'lake', mode: 'R/W', slug: 'reader/txtfilereader' },
-  { name: 'HTTP / REST', logo: 'http', category: 'lake', mode: 'R', slug: 'reader/httpreader' },
+  { name: 'HTTP / REST', logo: 'http', category: 'lake', mode: 'R/W', slug: 'reader/httpreader' },
   // NoSQL & Search
   { name: 'Elasticsearch', logo: 'elasticsearch', category: 'nosql', mode: 'R/W', slug: 'reader/elasticsearchreader' },
   { name: 'MongoDB', logo: 'mongodb', category: 'nosql', mode: 'R/W', slug: 'reader/mongodbreader' },
   { name: 'Redis', logo: 'redis', category: 'nosql', mode: 'R/W', slug: 'reader/redisreader' },
   { name: 'Cassandra', logo: 'cassandra', category: 'nosql', mode: 'R/W', slug: 'reader/cassandrareader' },
-  { name: 'HBase 2.0+', logo: 'hbase', category: 'nosql', mode: 'R/W', slug: 'reader/hbase20xreader' },
   // Time-series & Streaming
   { name: 'Apache Kafka', logo: 'kafka', category: 'stream', mode: 'R/W', slug: 'reader/kafkareader' },
   { name: 'TDengine', logo: 'tdengine', category: 'stream', mode: 'R/W', slug: 'reader/tdenginereader' },
@@ -278,7 +272,7 @@ const connectors: ConnectorItem[] = [
 const activeCategory = ref<ConnectorCategory>('all')
 
 const categoryTabs = computed(() => [
-  { id: 'all' as const, label: isZh.value ? '全部 (36)' : 'All (36)' },
+  { id: 'all' as const, label: isZh.value ? '全部 (35)' : 'All (35)' },
   { id: 'rdbms' as const, label: isZh.value ? '关系型数据库' : 'RDBMS' },
   { id: 'olap' as const, label: isZh.value ? '分析型 OLAP' : 'Analytical' },
   { id: 'lake' as const, label: isZh.value ? '数据湖与文件' : 'Lake & Files' },
@@ -296,155 +290,155 @@ const filteredConnectors = computed(() =>
 const copy = computed(() => {
   if (isZh.value) {
     return {
-      badge: '开源异构数据同步引擎 · Apache 2.0 协议',
-      heroTitle1: '异构数据源，',
-      heroTitle2: '一份 JSON 搞定同步',
+      badge: '新一代纯 Go 离线批量采集引擎 · Apache 2.0 协议',
+      heroTitle1: '单二进制零依赖，',
+      heroTitle2: '一份配置高速同步',
       heroSub:
-        '快速、通用的开源 ETL 引擎，内置 74 个读写插件，覆盖 36+ 数据库、数据湖与消息流。支持 bin/addax.sh gen 自动探测生成配置，也支持 HTTP 服务端异步调度。',
+        '面向离线批量与单机高并发场景的纯 Go 数据采集引擎。单一静态二进制内置 73 个读写插件，采用列式批处理与有界内存池，支持分片级断点续传与共享 JDBC Bridge。',
       ctaPrimary: '快速开始',
       ctaSecondary: '查看插件矩阵',
-      heroNote: '支持 Docker / 一键脚本 · 无需编写代码 · 开箱即用',
+      heroNote: '单一静态二进制 · 无 JVM 开销 · 百并发低内存 · 兼容既有作业 JSON',
       stats: [
-        { num: '74', label: '内置读写插件' },
-        { num: '36+', label: '支持的数据源' },
-        { num: '8+ 年', label: '持续活跃维护' },
-        { num: '0 代码', label: '声明式 JSON 同步' },
+        { num: '73', label: '内置读写插件' },
+        { num: '~20 MB', label: '单任务常驻内存' },
+        { num: '10-30x', label: '端到端吞吐提升' },
+        { num: '0 依赖', label: 'CGO_ENABLED=0 单二进制' },
       ],
       featuresEyebrow: '核心能力',
-      featuresTitle: '从配置生成到生产运维，全链路覆盖',
+      featuresTitle: '为单机高并发离线采集从头重构',
       features: [
         {
           icon: 'plugin',
-          title: '74 个开箱即用连接器',
-          desc: '覆盖 MySQL、Oracle、ClickHouse、BigQuery、Doris、Iceberg、Delta Lake、Paimon、HDFS、Kafka、Elasticsearch 等主流存储，按需自由组合。',
+          title: '73 个内置连接器 + 共享 JDBC Bridge',
+          desc: '57 个主流数据源纯 Go 原生直连（MySQL、PostgreSQL、Oracle、ClickHouse、Doris、HDFS/ORC/Parquet、S3、Kafka 等），达梦/金仓/DB2 等长尾源共享单 JVM 守护进程。',
           slug: 'plugins',
           linkText: '浏览插件总览',
         },
         {
           icon: 'spark',
-          title: 'bin/addax.sh gen 一键生成配置',
-          desc: '自动探测源表结构、主键与列类型，内置密码加密，把编写 JSON 的时间从分钟级降到秒级。',
-          slug: 'gen',
-          linkText: '了解 bin/addax.sh gen',
+          title: '列式批处理与有界内存背压',
+          desc: '数据在内部以连续列式 Batch 经 BoundedPool 复用流转，消除逐行堆分配，单机同时运行上百个采集任务依然内存可控、吞吐线性。',
+          slug: 'introduction',
+          linkText: '了解架构设计',
         },
         {
           icon: 'transform',
-          title: '传输中实时数据转换',
-          desc: '内置脱敏、补全、过滤、替换与类型转换，并支持 Groovy 自定义逻辑，轻松应对真实业务中的脏数据。',
+          title: '内置纯 Go 数据转换与严格时间语义',
+          desc: '内置 dx_substr、dx_replace、dx_pad、dx_filter、dx_trim、dx_lower、dx_upper、dx_md5，统一微秒级时间语义，彻底避免宿主机时区漂移。',
           slug: 'transformer',
           linkText: '了解数据转换',
         },
         {
           icon: 'server',
-          title: 'CLI 与 HTTP Server 双模式',
-          desc: '命令行直接运行，或通过 Server API 提交 JSON/YAML 作业，独立 JVM 进程隔离并输出完整统计报告。',
-          slug: 'server',
-          linkText: '了解服务端模式',
+          title: '动态分片队列与分片级断点续传',
+          desc: 'Reader 确定性规划 Split，多协程动态抢占消费避免长尾倾斜；分片完成原子落盘，异常中断后使用 --resume 幂等续传不丢不重。',
+          slug: 'commandline',
+          linkText: '了解命令行与续传',
         },
       ],
       codeEyebrow: '声明式配置',
-      codeTitle: '一份 JSON，或一行命令自动生成',
+      codeTitle: '一份 JSON / JSONC / YAML，校验与运行一步到位',
       codeDesc:
-        '使用统一的 JSON 结构声明 reader、writer 与流控策略；在 master 分支中，connection 统一为简洁对象结构，配合 ${enc:...} 加密凭据即可安全上生产。',
+        '完全兼容既有 Addax 作业结构，原生支持 JSONC 注释、YAML、${var} 变量替换与 ${enc:...} 加密凭据，内置 --check 与 --dry-run 提前发现问题。',
       codePoints: [
-        { strong: '强类型传输', text: '列级类型校验与脏数据阈值控制，提前拦截异常记录' },
-        { strong: '自动生成配置', text: 'bin/addax.sh gen 探测表结构与主键，自动填入 splitPk' },
-        { strong: '可观测统计报告', text: '每次运行输出读写行数、吞吐速度与错误率统计' },
+        { strong: '零 Shell 展开变量', text: '-p / -D 与 ${var} / ${ENV} 由 Go 原生替换，杜绝 Shell 注入与转义坑' },
+        { strong: '内置校验与预演', text: 'addax --check 校验配置与连接，addax --dry-run 预览分片与 Schema' },
+        { strong: '双路日志与统计', text: '同步输出终端与 log/ 目录，支持 -L debug 诊断与完整吞吐/内存统计' },
       ],
-      connectorsTitle: '覆盖主流数据技术栈',
+      connectorsTitle: '覆盖主流与国产数据技术栈',
       connectorsDesc: '点击任意数据源卡片，直达对应插件的配置示例与参数说明。',
       connectorsCta: '查看完整读写插件矩阵',
       workflowTitle: '三步跑通数据同步',
       workflowSteps: [
-        { num: '01', title: '安装 Addax', desc: '通过 Docker 镜像、一键安装脚本或发行包快速就绪。' },
-        { num: '02', title: '生成或编写 JSON', desc: '用 bin/addax.sh gen 自动探测表结构生成配置，或按模板自定义。' },
-        { num: '03', title: '运行与监控', desc: '通过 bin/addax.sh 或 HTTP Server 执行，查看统计报告。' },
+        { num: '01', title: '获取单二进制', desc: '解压静态发行包或源码 go build，无需安装 Java 运行时。' },
+        { num: '02', title: '编写与校验配置', desc: '编写 JSON/JSONC/YAML 作业，用 addax --check / --dry-run 预检。' },
+        { num: '03', title: '高速执行与观测', desc: '运行 addax job.json，实时查看进度、统计报告与落盘日志。' },
       ],
       resourcesTitle: '继续深入了解',
       resources: [
-        { title: '项目简介与架构', desc: '了解 Addax 的星型传输架构、TaskGroup 调度与核心优势', slug: 'introduction', icon: 'book' },
-        { title: '快速开始', desc: '几分钟内完成安装并运行第一个数据同步作业', slug: 'quick-start', icon: 'rocket' },
-        { title: '作业配置规范', desc: '掌握 setting、content、core 与变量替换的完整写法', slug: 'job-setup', icon: 'code' },
-        { title: '插件开发指南', desc: '基于标准接口为内部数据源开发自定义 Reader / Writer', slug: 'plugin-development', icon: 'puzzle' },
+        { title: '架构设计与核心原理', desc: '了解列式批引擎、有界内存池、动态分片与共享 JDBC Bridge', slug: 'introduction', icon: 'book' },
+        { title: '快速开始', desc: '一分钟部署单二进制并运行第一个数据同步作业', slug: 'quick-start', icon: 'rocket' },
+        { title: '作业配置规范', desc: '掌握 JSON/YAML、conf/core.json 优先级与变量替换', slug: 'job-setup', icon: 'code' },
+        { title: 'Go 插件开发指南', desc: '基于 spi.Reader / spi.Writer 与 columnar.Batch 开发新插件', slug: 'plugin-development', icon: 'puzzle' },
       ],
-      ctaTitle: '开始构建你的数据同步管道',
-      ctaDesc: '几分钟内安装 Addax，用一行命令或一份 JSON 跑通第一个同步作业。',
+      ctaTitle: '开始构建你的高速离线采集管道',
+      ctaDesc: '下载单一静态二进制，无需 JVM，一分钟跑通第一个同步作业。',
     }
   }
   return {
-    badge: 'Open-source heterogeneous ETL engine · Apache 2.0',
-    heroTitle1: 'Heterogeneous sources,',
-    heroTitle2: 'one JSON to sync them all',
+    badge: 'Next-gen pure-Go offline batch ingestion engine · Apache 2.0',
+    heroTitle1: 'Single static binary,',
+    heroTitle2: 'one config to sync at speed',
     heroSub:
-      'A fast, versatile open-source ETL engine with 74 built-in reader & writer plugins across 36+ databases, data lakes, and streams. Auto-generate configs with bin/addax.sh gen or submit jobs via HTTP Server.',
+      'A pure-Go offline batch data ingestion engine engineered for high single-host concurrency. Ships 73 built-in reader & writer plugins in one static binary with columnar batches, bounded memory pools, checkpoint resume, and a shared JDBC Bridge.',
     ctaPrimary: 'Quick Start',
     ctaSecondary: 'Browse Plugins',
-    heroNote: 'Docker & one-line installer · Zero code · Ready out of the box',
+    heroNote: 'Single static binary · Zero JVM overhead · 100+ concurrent jobs · Drop-in JSON compatibility',
     stats: [
-      { num: '74', label: 'Reader & writer plugins' },
-      { num: '36+', label: 'Data sources' },
-      { num: '8+ yrs', label: 'Active maintenance' },
-      { num: 'Zero code', label: 'Declarative JSON sync' },
+      { num: '73', label: 'Built-in plugins' },
+      { num: '~20 MB', label: 'RSS per job' },
+      { num: '10-30x', label: 'Higher throughput' },
+      { num: '0 deps', label: 'CGO_ENABLED=0 binary' },
     ],
     featuresEyebrow: 'Core capabilities',
-    featuresTitle: 'From config generation to production operations',
+    featuresTitle: 'Rebuilt from first principles for offline batch ingestion',
     features: [
       {
         icon: 'plugin',
-        title: '74 ready-to-use connectors',
-        desc: 'Cover MySQL, Oracle, ClickHouse, BigQuery, Doris, Iceberg, Delta Lake, Paimon, HDFS, Kafka, Elasticsearch, and more — mix and match freely.',
+        title: '73 built-in connectors + shared JDBC Bridge',
+        desc: '57 native pure-Go plugins (MySQL, PostgreSQL, Oracle, ClickHouse, Doris, HDFS/ORC/Parquet, S3, Kafka, etc.), plus a shared on-demand JVM bridge for DM, Kingbase, DB2, Sybase, OceanBase, and HANA.',
         slug: 'plugins',
         linkText: 'Browse plugin matrix',
       },
       {
         icon: 'spark',
-        title: 'Auto-generate with bin/addax.sh gen',
-        desc: 'Probe source schemas, primary keys, and column types automatically with built-in password encryption in seconds.',
-        slug: 'gen',
-        linkText: 'Explore bin/addax.sh gen',
+        title: 'Columnar batches & bounded memory backpressure',
+        desc: 'Records flow as contiguous columnar batches recycled through a BoundedPool, eliminating per-row heap allocations so 100+ concurrent jobs stay fast and memory-safe.',
+        slug: 'introduction',
+        linkText: 'Explore architecture',
       },
       {
         icon: 'transform',
-        title: 'In-flight data transformation',
-        desc: 'Built-in masking, padding, filtering, replacement, and Groovy custom logic for messy real-world data.',
+        title: 'Built-in transforms & strict temporal semantics',
+        desc: 'Pure-Go dx_substr, dx_replace, dx_pad, dx_filter, dx_trim, dx_lower, dx_upper, and dx_md5, paired with UTC microsecond temporal storage free of host-timezone drift.',
         slug: 'transformer',
         linkText: 'Learn about transforms',
       },
       {
         icon: 'server',
-        title: 'CLI & HTTP Server modes',
-        desc: 'Run from the shell or submit JSON/YAML jobs over REST with isolated JVM processes and full stats reports.',
-        slug: 'server',
-        linkText: 'Explore Server mode',
+        title: 'Dynamic split queue & idempotent --resume',
+        desc: 'Deterministic Reader splits are claimed dynamically by worker goroutines to prevent straggler skew; split checkpoints persist atomically for safe --resume recovery.',
+        slug: 'commandline',
+        linkText: 'Explore CLI & resume',
       },
     ],
     codeEyebrow: 'Declarative config',
-    codeTitle: 'One JSON file — or generate it in one command',
+    codeTitle: 'One JSON / JSONC / YAML file — validate, dry-run, and run',
     codeDesc:
-      'Declare reader, writer, and flow control in a clean JSON structure. On master, connection is unified as a single object with ${enc:...} encrypted credentials.',
+      'Compatible with existing Addax job configs while adding JSONC comments, YAML, native ${var} substitution, ${enc:...} decryption, and built-in --check / --dry-run.',
     codePoints: [
-      { strong: 'Strong-typed transport', text: 'Column-level type validation and error-limit thresholds catch dirty data early' },
-      { strong: 'Schema-aware generator', text: 'bin/addax.sh gen probes columns and primary keys to fill splitPk automatically' },
-      { strong: 'Observable stats reports', text: 'Every run emits read/write counts, throughput, and error metrics' },
+      { strong: 'Native variable expansion', text: '-p / -D and ${var} / ${ENV} are expanded in Go without shell eval' },
+      { strong: 'Pre-flight check & dry-run', text: 'addax --check validates config and plugins; --dry-run previews splits and schema' },
+      { strong: 'Dual console & file logs', text: 'Logs to both stderr and log/ with -L debug diagnostics and full stats summary' },
     ],
     connectorsTitle: 'Connect to your entire data stack',
     connectorsDesc: 'Click any data source card to jump straight to its plugin configuration and parameter reference.',
     connectorsCta: 'View full Reader / Writer matrix',
     workflowTitle: 'Get started in 3 steps',
     workflowSteps: [
-      { num: '01', title: 'Install Addax', desc: 'Start with Docker, the one-line installer, or a release tarball.' },
-      { num: '02', title: 'Generate or write JSON', desc: 'Use bin/addax.sh gen to probe schemas automatically, or customize a template.' },
-      { num: '03', title: 'Run & observe', desc: 'Execute via bin/addax.sh or HTTP Server and inspect the stats report.' },
+      { num: '01', title: 'Install the static binary', desc: 'Unpack a release tarball or run go build — no JVM required.' },
+      { num: '02', title: 'Write & validate config', desc: 'Author JSON/JSONC/YAML jobs and verify with addax --check / --dry-run.' },
+      { num: '03', title: 'Run & observe', desc: 'Execute addax job.json and inspect live progress, stats summary, and log files.' },
     ],
     resourcesTitle: 'Dive deeper into Addax',
     resources: [
-      { title: 'Introduction & Architecture', desc: 'Learn the star-topology design, TaskGroup scheduling, and core advantages', slug: 'introduction', icon: 'book' },
-      { title: 'Quick Start', desc: 'Install Addax and run your first synchronization job in minutes', slug: 'quick-start', icon: 'rocket' },
-      { title: 'Job Configuration', desc: 'Master setting, content, core overrides, and runtime variables', slug: 'job-setup', icon: 'code' },
-      { title: 'Plugin Development', desc: 'Build custom Reader or Writer plugins for internal systems', slug: 'plugin-development', icon: 'puzzle' },
+      { title: 'Architecture & Design', desc: 'Learn the columnar batch engine, bounded pool, dynamic splits, and JDBC Bridge', slug: 'introduction', icon: 'book' },
+      { title: 'Quick Start', desc: 'Deploy the static binary and run your first sync job in a minute', slug: 'quick-start', icon: 'rocket' },
+      { title: 'Job Configuration', desc: 'Master JSON/YAML, conf/core.json precedence, and runtime variables', slug: 'job-setup', icon: 'code' },
+      { title: 'Go Plugin Development', desc: 'Implement spi.Reader / spi.Writer with columnar.Batch for custom sources', slug: 'plugin-development', icon: 'puzzle' },
     ],
-    ctaTitle: 'Start building your data pipeline',
-    ctaDesc: 'Install Addax in minutes and run your first sync job with a single command or JSON file.',
+    ctaTitle: 'Start building your high-throughput ingestion pipeline',
+    ctaDesc: 'Download a single static binary with zero JVM overhead and run your first job in minutes.',
   }
 })
 
@@ -608,7 +602,7 @@ const githubLink = 'https://github.com/wgzhao/addax'
                   :class="{ active: codeTab === 'gen' }"
                   @click="codeTab = 'gen'"
                 >
-                  bin/addax.sh gen
+                  {{ isZh ? 'CLI 运行' : 'CLI Usage' }}
                 </button>
               </div>
               <button type="button" class="copy-btn" @click="copyShowcaseCode">

@@ -9,15 +9,17 @@ RDBMS Reader 插件支持从传统 RDBMS 读取数据。这是一个通用关系
 - [PostgreSQL Reader](postgresqlreader)
 - [ClickHouse Reader](clickhousereader)
 - [SQLServer Reader](sqlserverreader)
-- [Access Reader](accessreader)
 - [Databend Reader](databendreader)
 - [HANA Reader](hanareader)
 - [Sybase Reader](sybasereader)
 - [SQLite Reader](sqlitereader)
-- [DuckDB Reader](duckdbreader)
+- [DM Reader](dmreader)
+- [Kingbase Reader](kingbasereader)
+- [DB2 Reader](db2reader)
+- [OceanBase Reader](oceanbasereader)
 
 ::: warning 优先使用专用插件
-如果已经提供了专门的数据库读取插件，推荐使用专用插件。只有在目标数据库没有专用插件时，才考虑使用这个通用插件；使用前还需要完成下文的驱动配置，否则作业启动会失败。
+如果已经提供了纯 Go 原生插件，请优先使用专用插件；`rdbmsreader` 在 Go 引擎中通过共享 [addax-jdbc-bridge](../jdbc-bridge) 接入任意厂商 JDBC 驱动，需将驱动 JAR 放入 `bridge/jdbc-bridge/drivers/` 目录。
 :::
 
 ## 配置驱动

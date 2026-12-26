@@ -1,84 +1,78 @@
-# Command Line
+# Command Line Reference
 
-This page documents [addax.sh](https://github.com/wgzhao/Addax/blob/master/core/src/main/bin/addax.sh), located under the `bin` directory of your Addax installation.
-
-## Basic Usage
+## Usage
 
 ```bash
-bin/addax.sh <job_file>
+addax [flags] <job.(json|jsonc|yaml|yml)>
 ```
 
-`<job_file>` is a JSON job configuration file describing the reader, writer, and optional settings/transformers.
+Flags may appear before or after the job file path.
 
-## Options
+---
 
-`addax.sh` supports the following options:
+## Flags
 
-- `-h`, `--help`: Show help information and exit.
-- `-v`, `--version`: Show the Addax version and exit.
-- `-l`, `--log`: Specify the log directory or path (defaults to `$ADDAX_HOME/log`).
-- `-d`, `--debug`: Enable remote JVM debugging; see [Debugging](debug).
-- `-L`, `--log-level`: Set the log level (`DEBUG`, `INFO`, `WARN`, `ERROR`; default is `INFO`).
-- `-j`, `--jvm`: Pass custom JVM options (for example, `-j "-Xms1g -Xmx4g"`).
-- `-p`, `--params`: Pass runtime parameters for `${param}` placeholder substitution in the job file.
+### Inspection & Utilities
 
-### Using `-p` / `--params`
+| Flag | Description |
+| --- | --- |
+| `-v`, `--version` | Print version, commit, build date, and Go platform info |
+| `--list-plugins` | List all built-in reader and writer plugins |
+| `--check` | Validate job parsing, variable expansion, transformers, and plugin init |
+| `--dry-run` | Run `Reader.Plan()` and print inferred schema and splits without writing |
+| `--encrypt <text>` | Encrypt a plaintext secret into `${enc:...}` format |
 
-Use `-p` (`--params`) to inject runtime values into `${param}` placeholders so a single job template can be reused across environments or business dates.
+### Runtime & Overrides
 
-Example job template:
+| Flag | Default | Description |
+| --- | --- | --- |
+| `-p`, `--params <str>` | — | Job variables: `-p "-Dk1=v1 -Dk2=v2"`, `-p k=v`, or attached `-p"-Dk=v"` |
+| `-D <k=v>` | — | Define a single variable (`-D k=v` or `-Dk=v`, repeatable, overrides `-p`) |
+| `--core-config <path>` | Auto-discovered | Explicit path to `conf/core.json` |
+| `--channel <n>` | From config | Override worker concurrency when `> 0` |
+| `--batch-size <n>` | `4096` | Rows per columnar `Batch` |
+| `--max-memory <MB>` | `64` | `BoundedPool` memory cap in MB |
+| `--speed-byte <n>` | From config | Override byte/s rate limit when `> 0` |
+| `--speed-record <n>` | From config | Override record/s rate limit when `> 0` |
+| `--report-interval <ms>` | `10000` | Periodic progress report interval in ms (`-1` disables) |
 
-```json
-{
-  "job": {
-    "setting": {
-      "speed": {
-        "channel": 2
-      }
-    },
-    "content": {
-      "reader": {
-        "name": "mysqlreader",
-        "parameter": {
-          "username": "${username}",
-          "password": "${password}",
-          "column": ["*"],
-          "connection": {
-            "jdbcUrl": "jdbc:mysql://${host}:3306/${db}",
-            "table": ["${table}"]
-          }
-        }
-      },
-      "writer": {
-        "name": "mysqlwriter",
-        "parameter": {
-          "username": "${username}",
-          "password": "${password}",
-          "column": ["*"],
-          "connection": {
-            "jdbcUrl": "jdbc:mysql://${target_host}:3306/${db}",
-            "table": ["${table}"]
-          }
-        }
-      }
-    }
-  }
-}
-```
+### Checkpoint & Resume
 
-Pass the values at runtime:
+| Flag | Default | Description |
+| --- | --- | --- |
+| `--job-id <id>` | Auto-generated | Deterministic job ID for checkpointing |
+| `--state-dir <dir>` | Disabled | Directory for split-level state files |
+| `--resume` | `false` | Resume from existing checkpoint state for `--job-id` |
 
-```bash
-bin/addax.sh job/test.json -p "-Dusername=root -Dpassword=123456 -Dhost=10.0.0.1 -Dtarget_host=10.0.0.2 -Ddb=ods -Dtable=users"
-```
+### Logging
 
-Date placeholders (`${curr_*}`, `${biz_*}`) are no longer injected implicitly by `addax.sh`, because hard-coding `biz_*` to "yesterday" does not fit trading calendars or backfills. Provide them explicitly from your scheduler instead:
+| Flag | Default | Description |
+| --- | --- | --- |
+| `-L`, `--log-level <lvl>` | `info` | Log verbosity: `debug`, `info`, `warn`, `error`, `off` (or `ADDAX_LOG_LEVEL`) |
+| `--log-dir <dir>` | Auto-discovered | Directory for per-run log files (`none` disables; or `ADDAX_LOG_DIR`) |
+| `--no-log-file` | `false` | Write logs to stderr only |
 
-- When orchestrated by [addax-admin](https://github.com/wgzhao/addax-admin), the scheduler populates these variables for each job's business date (including backfills).
-- When running `addax.sh` directly, pass them via `-p`:
+---
 
-```bash
-bin/addax.sh job/test.json -p "-Dbiz_date_short=20250716 -Dcurr_date_short=20250717"
-```
+## Exit Codes
 
-Any placeholder that is not supplied remains literal (for example, `${biz_date_short}`).
+| Code | Meaning |
+| --- | --- |
+| `0` | Success |
+| `1` | Runtime error (config, plugin init, read/write, or validation failure) |
+| `2` | Invalid CLI arguments or unknown log level |
+
+---
+
+## `bin/addax.sh` Compatibility Mapping
+
+| Legacy `addax.sh` Flag | Mapped Go `addax` Behavior |
+| --- | --- |
+| `-p` / `--params <args>` | Forwarded to `addax -p` without shell `eval` |
+| `-v` / `--version` | Forwarded to `addax --version` |
+| `-l` / `--logdir <dir>` | Forwarded to `addax --log-dir <dir>` |
+| `-L` / `--loglevel <lvl>` | Forwarded to `addax -L <lvl>` |
+| `-d` / `--debug` | Forwarded to `addax -L debug` |
+| `-j` / `--jvm <opts>` | Ignored (no JVM) |
+| `http(s)://...` job URL | Downloaded via `curl` to a temp file and cleaned up on exit |
+| `gen -l` | Mapped to `addax --list-plugins` |

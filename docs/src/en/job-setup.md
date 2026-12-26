@@ -1,175 +1,109 @@
 # Job Configuration
 
-An Addax synchronization job is defined by a JSON file with the following top-level structure:
+Addax accepts **JSON**, **JSONC** (`//` and `/* ... */` comments), and **YAML** (`.yaml` / `.yml`) job definitions while preserving compatibility with existing Addax job schemas.
 
-```json
+## 1. Configuration Precedence
+
+```text
+CLI Flags  >  Job File  >  conf/core.json  >  Built-in Defaults
+```
+
+- `conf/core.json` auto-discovery order: `--core-config` -> `<bin>/../conf/core.json` -> `<bin>/conf/core.json` -> `./conf/core.json`.
+- Missing `conf/core.json` silently falls back to built-in defaults (zero-config ready).
+- Active keys loaded from `conf/core.json`: `common.column.*`, `core.transport.channel.speed`, `core.transport.channel.byteCapacity`, `core.container.job.reportInterval`, `core.container.taskGroup.channel`, `core.server`. Deprecated JVM and legacy polling parameters are ignored.
+
+---
+
+## 2. Job Structure
+
+```jsonc
 {
   "job": {
-    "setting": {},
+    "setting": {
+      "speed": {
+        "channel": 4,        // Worker concurrency (default: 1)
+        "byte": 10485760,    // Optional byte/s rate limit (<= 0 disables)
+        "record": 50000      // Optional record/s rate limit (<= 0 disables)
+      },
+      "errorLimit": {
+        "record": 0,         // Max dirty records allowed (default: 0, Fail-Fast)
+        "percentage": 0.0    // Max dirty ratio (0.0 ~ 1.0)
+      }
+    },
     "content": {
-      "reader": {},
-      "writer": {},
-      "transformer": []
+      "reader": {
+        "name": "mysqlreader",
+        "parameter": {
+          "username": "root",
+          "password": "${enc:YOUR_ENCRYPTED_PASSWORD}",
+          "column": ["id", "name", "updated_at"],
+          "splitPk": "id",
+          "where": "updated_at >= '${biz_date}'",
+          "connection": {
+            "jdbcUrl": "jdbc:mysql://127.0.0.1:3306/ods",
+            "table": ["orders"]
+          }
+        }
+      },
+      "writer": {
+        "name": "postgresqlwriter",
+        "parameter": {
+          "username": "postgres",
+          "password": "${PG_PASSWORD}",
+          "column": ["id", "name", "updated_at"],
+          "preSql": ["TRUNCATE TABLE @table"],
+          "connection": {
+            "jdbcUrl": "jdbc:postgresql://127.0.0.1:5432/dw",
+            "table": ["orders"]
+          }
+        }
+      },
+      "transformer": [
+        {
+          "name": "dx_trim",
+          "parameter": { "columnIndex": 1 }
+        }
+      ]
     }
   }
 }
 ```
 
-Under the root `job` object:
-
-- `setting`: Optional runtime controls such as concurrency (`channel`), speed limits, and dirty-record thresholds.
-- `content`: Defines the data pipeline:
-  - `reader`: Required source plugin configuration.
-  - `writer`: Required destination plugin configuration.
-  - `transformer`: Optional in-flight transformation rules. See [Transformer](transformer).
-
-::: tip Master branch JSON convention
-On the `master` branch, both `content` and plugin `connection` blocks are unified as JSON objects `{}` rather than single-element arrays `[]`.
+::: tip Compatibility
+Both object and array forms are accepted for `job.content` and `connection`; `jdbcUrl` accepts either a single string or an array of URLs for multi-database concurrent reads.
 :::
 
-## Reader Configuration
+---
 
-While parameters vary by plugin, relational database readers share a common structure:
+## 3. Native Variable Expansion
 
-```json
-{
-  "name": "mysqlreader",
-  "parameter": {
-    "username": "",
-    "password": "",
-    "column": [],
-    "autoPk": false,
-    "splitPk": "",
-    "connection": {
-      "jdbcUrl": "",
-      "table": []
-    },
-    "where": ""
-  }
-}
+`${var}` and `${ENV}` placeholders are expanded directly in Go with **no shell evaluation**, preventing quoting bugs and command injection.
+
+```bash
+# Individual -D flags
+addax job/orders.json -D biz_date=2026-12-26 -D channel=8
+
+# Attached -D flags
+addax job/orders.json -Dbiz_date=2026-12-26 -Dchannel=8
+
+# Legacy -p syntax
+addax job/orders.json -p "-Dbiz_date=2026-12-26 -Dchannel=8"
 ```
 
-`name` uniquely identifies the reader plugin. See [Plugins Overview](plugins) and individual reader docs for plugin-specific options.
+Resolution order: CLI `-D` / `-p` > process environment variables (`os.Getenv`). `${enc:...}` placeholders are preserved for built-in credential decryption.
 
-## Writer Configuration
+---
 
-A typical relational writer configuration looks like:
+## 4. Checkpoint & Idempotent Resume
 
-```json
-{
-  "name": "mysqlwriter",
-  "parameter": {
-    "username": "",
-    "password": "",
-    "writeMode": "",
-    "column": [],
-    "session": [],
-    "preSql": [],
-    "postSql": [],
-    "connection": {
-      "jdbcUrl": "",
-      "table": []
-    }
-  }
-}
+Enable split-level checkpointing without changing the job file:
+
+```bash
+# Initial run
+addax job/orders.json --job-id ods_orders_20261226 --state-dir /var/lib/addax/state
+
+# Resume after interruption (skips committed splits)
+addax job/orders.json --job-id ods_orders_20261226 --state-dir /var/lib/addax/state --resume
 ```
 
-`name` uniquely identifies the writer plugin. See [Plugins Overview](plugins) and individual writer docs for plugin-specific options.
-
-## Setting Configuration
-
-The `setting` block controls concurrency, throttling, and error tolerance:
-
-```json
-{
-  "setting": {
-    "speed": {
-      "byte": -1,
-      "record": -1,
-      "channel": 1
-    },
-    "errorLimit": {
-      "record": 0,
-      "percentage": 0.02
-    }
-  }
-}
-```
-
-### speed
-
-Controls throughput and parallelism:
-
-| Parameter | Description |
-| --- | --- |
-| `speed.byte` | Byte-rate limit in bytes per second (Bps) to avoid saturating network bandwidth; `-1` means unlimited. |
-| `speed.record` | Record-rate limit per second (used alongside `speed.byte`); `-1` means unlimited. |
-| `speed.channel` | Number of parallel channels (total Tasks). TaskGroups are computed from `speed.channel / taskGroup.channel` in `conf/core.json`. |
-
-### errorLimit
-
-Controls how dirty records (write/conversion errors) affect job success:
-
-| Parameter | Description |
-| --- | --- |
-| `errorLimit.record` | Maximum allowed error records before the job fails. |
-| `errorLimit.percentage` | Maximum allowed error ratio (e.g., `0.02` for 2%) before the job fails. |
-
-::: note
-Default values for these options live in `conf/core.json` and apply globally unless overridden in the job JSON.
-:::
-
-## Core Configuration
-
-`core` is a sibling of `job` that overrides global settings from `conf/core.json` for a single run:
-
-```json
-{
-  "core": {
-    "transport": {
-      "channel": {
-        "speed": {
-          "byte": 1048576,
-          "record": -1
-        },
-        "flowControlInterval": 20,
-        "capacity": 512,
-        "byteCapacity": 67108864
-      }
-    }
-  }
-}
-```
-
-- `speed.byte`: Byte-rate limit per second (`-1` for unlimited)
-- `speed.record`: Record-rate limit per second (`-1` for unlimited)
-- `flowControlInterval`: Flow-control check interval in milliseconds
-- `capacity`: Maximum number of queued records per channel
-- `byteCapacity`: Byte capacity of the channel
-
-::: warning Single record size cannot exceed byteCapacity
-A record (including binary columns) larger than `byteCapacity` cannot enter the channel. The task fails with `OVER_LIMIT_ERROR` naming this option rather than silently dropping the record. Increase it deliberately, as memory is held per queued record.
-:::
-
-## Variable Substitution
-
-Use `${var}` placeholders in your JSON and supply values via `bin/addax.sh -p` (see [Command Line](commandline)):
-
-```json
-{
-  "reader": {
-    "name": "mysqlreader",
-    "parameter": {
-      "username": "${username}",
-      "password": "${password}",
-      "column": ["*"],
-      "connection": {
-        "jdbcUrl": "jdbc:mysql://${host}:3306/${database}",
-        "table": ["users"]
-      }
-    }
-  }
-}
-```
-
-For plugin-specific options, refer to the [Plugins Overview](plugins) and the reader and writer sections.
+Each committed split atomically updates `<state-dir>/<job-id>.state.json`. Once `CommitJob()` finishes, `jobCommitted: true` is persisted so subsequent `--resume` invocations exit cleanly without re-truncating committed outputs.
