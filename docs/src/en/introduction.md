@@ -18,7 +18,7 @@ To keep the engine fast, predictable, and easy to operate, Addax intentionally d
 
 ## High-Level Architecture
 
-Addax uses a **star topology paired with a columnar batch pipeline**. Every data source implements a minimal SPI (`spi.Reader` / `spi.Writer`), reducing $N \times M$ point-to-point integrations to $N + M$.
+Addax uses a **star topology paired with a columnar batch pipeline**. Every data source implements a minimal SPI (`spi.Reader` / `spi.Writer`), reducing N × M point-to-point integrations to N + M.
 
 ```mermaid
 flowchart LR
