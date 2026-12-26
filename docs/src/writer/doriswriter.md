@@ -58,6 +58,7 @@ bin/addax.sh job/stream2doris.json
 | socketTimeout            |    否    | int    | 600000 | 等待响应的超时时间，单位为毫秒，应能覆盖一个最大批次的写入耗时     |
 | connectionRequestTimeout |    否    | int    | 5000   | 从连接池获取连接的超时时间，单位为毫秒                             |
 | hostCooldownMs           |    否    | int    | 30000  | 某 `loadUrl` 写入失败后被跳过的时长，单位为毫秒                    |
+| maxRetries               |    否    | int    | 3      | 批次写入失败后的最大重试次数，不能为负数；`0` 表示每个批次只发送一次，详见 [maxRetries](#maxretries) |
 | loadProps                |    否    | map    | `csv`  | streamLoad 的请求参数，详情参照[StreamLoad介绍页面][2]             |
 | preSql                   |    否    | list   |        | 写入数据到目标表前要执行的 SQL 语句                                |
 | postSql                  |    否    | list   |        | 数据写完后要执行的 SQL 语句                                        |
@@ -80,6 +81,16 @@ bin/addax.sh job/stream2doris.json
 StreamLoad 的请求参数，详情参照StreamLoad介绍页面。[Stream load - Apache Doris](https://doris.apache.org/zh-CN/docs/data-operate/import/import-way/stream-load-manual)
 
 这里包括导入的数据格式：format等，导入数据格式默认我们使用csv，支持JSON，具体可以参照下面类型转换部分，也可以参照上面Stream load 官方信息
+
+### maxRetries
+
+一个批次写入失败后最多再发送的次数。默认 3，即同一批次最多发送 4 次；设为 `0` 时每个批次只发送一次，例如希望失败后由外部调度决定是否重跑。两次发送之间依次等待 1 秒、2 秒、3 秒……，最长 10 秒；配置了多个 `loadUrl` 时，重试可能换用其它 FE 节点。
+
+重试次数用完仍然失败时，任务失败，尚未发送的批次不再写入；此前已写入成功的批次不会回滚。
+
+::: tip 6.5.1 之前的版本忽略该参数
+6.5.1 之前的版本无论如何配置都固定重试 3 次。需要调整重试次数时，请使用 6.5.1 或更高版本。
+:::
 
 ## 类型转换
 
