@@ -48,12 +48,80 @@ Go 版本（`next`）不再兼容 Java 版的深层嵌套 `core.json` 结构，�
 | `common.column.*` | `column.*` | 默认时间格式、时区与字符编码 |
 | `entry.jvm`、`entry.environment`、`flowControlInterval`、`capacity`、`sleepInterval` | 已移除 | Go 引擎无 JVM 与轮询队列概念，无需配置 |
 
-## 2. 并发度与限速解耦
+## 2. 任务配置 `job.setting` 与 `core.json` 同名同构
 
-- 并发度优先级简化为：`CLI -channel > job.setting.speed.channel > core.json parallelism > 1`。
-- `job.setting.speed.byte` / `job.setting.speed.record` 及 `core.json` 的 `rateLimit` 仅用于令牌桶限速，**不再隐式反推或覆盖并发度**。
+`next` 分支不再把并发度放在 `speed` 下，而是让任务级 `job.setting` 与全局 `conf/core.json` 使用同一套扁平字段名：
 
-## 3. RDBMS 分片策略：`splitMode: "sample"` 已移除
+```json
+{
+  "job": {
+    "setting": {
+      "parallelism": 5,
+      "rateLimit": {
+        "bytesPerSec": 0,
+        "rowsPerSec": 0
+      },
+      "maxMemoryMB": 64,
+      "reportIntervalMs": 10000,
+      "batchSize": 4096,
+      "errorLimit": {
+        "record": 0,
+        "percentage": 0.0
+      }
+    },
+    "content": { ... }
+  }
+}
+```
+
+### 字段迁移对照表
+
+| Java 版（旧） | Go 版（新） | 默认值 / 说明 |
+| :--- | :--- | :--- |
+| `job.setting.speed.channel` | `job.setting.parallelism` | 未配置时继承 `core.json` 的 `parallelism`（内置默认 `5`，无 `core.json` 时为 `1`） |
+| `job.setting.speed.byte` / `bytes` | `job.setting.rateLimit.bytesPerSec` | 未配置时继承 `core.json` 的 `rateLimit.bytesPerSec`（默认 `0` 不限速）；**不再反推并发度** |
+| `job.setting.speed.record` | `job.setting.rateLimit.rowsPerSec` | 未配置时继承 `core.json` 的 `rateLimit.rowsPerSec`（默认 `0` 不限速）；**不再反推并发度** |
+| `job.setting.speed.batchSize` | `job.setting.batchSize` | 默认 `4096` |
+| `job.setting.reportInterval` | `job.setting.reportIntervalMs` | 未配置时继承 `core.json` 的 `reportIntervalMs`（默认 `10000` ms） |
+| （新增） | `job.setting.maxMemoryMB` | 未配置时继承 `core.json` 的 `maxMemoryMB`（默认 `64` MB） |
+
+::: info 兼容性说明
+旧任务 JSON 中若仍保留 `job.setting.speed`（如 `speed.channel` / `speed.byte` / `speed.record`）或 `job.setting.reportInterval`，**不会报错，会被直接忽略**，对应参数自动回退到 `core.json` 或内置默认值。因此绝大部分历史任务 JSON 可直接运行；如需单任务覆盖并发度、限速或报告间隔，请改用上述新字段。
+:::
+
+## 3. 并发度与分片数：`parallelism` 与 `splitCount` 关系
+
+`next` 将“**同时跑几个 worker**”和“**把表切成几份**”拆成两个清晰概念，在 `reader.parameter` 中新增绝对值字段 `splitCount`（逐步替代需要乘法心算的 `splitsPerChannel`）。
+
+### 一张表看懂三个参数
+
+| 参数 | 所在文件 | 管什么 | 角色 |
+| :--- | :--- | :--- | :--- |
+| `parallelism` | `conf/core.json` | 并发度 | **全局默认值**（不想每个任务都写时兜底） |
+| `job.setting.parallelism` | `job.json` | 并发度 | **单个任务的覆盖值**（覆盖 `core.json` 的 `parallelism`） |
+| `reader.parameter.splitCount` | `job.json` | 分片数 | **单表切几份**（默认等于最终并发度；当前 1:1 模型下也大致等于输出文件数） |
+
+### 生效规则
+
+1. **最终并发度** = `CLI -channel` > `job.setting.parallelism` > `core.json` 的 `parallelism` > `1`
+   （`core.json` 与 `job.setting` 中的 `parallelism` 是同一个概念，只是“全局默认” vs “单任务覆盖”。）
+2. **单表分片数** =
+   - 配了 `splitCount > 0` → 直接使用 `splitCount`（不再乘以并发度）
+   - 未配置 → 回退为 `splitsPerChannel`（兼容保留，默认 `1`），即默认等于 **最终并发度**（1:1）
+
+::: warning 与 Writer 文件数的关系
+在当前 `1 split = 1 reader -> 1 writer` 执行模型下，文件类 Writer（如 `hdfswriter`、`s3writer`、`txtfilewriter`）输出的文件数与实际分片数大致 1:1 对应（若 `splitPk` 可空且有 `IS NULL` 分片会多 1 个，若主键跨度不足会少于 `splitCount`）。Writer 按 `maxFileSize` 滚动切文件将在 `next` 稳定后评估。
+:::
+
+### 常见组合示例（假设 `core.json` 中 `parallelism = 5`）
+
+| 场景 | `job.json` 配置 | 最终并发度（同时跑几个） | 单表分片数（切几份 / 约几个文件） |
+| :--- | :--- | :---: | :---: |
+| **90% 常规任务** | 都不配 | `5`（继承 `core.json`） | `5`（默认等于并发度） |
+| **某张表想跑更快 / 更慢** | 只配 `job.setting.parallelism: 8` | `8`（覆盖 `core.json`） | `8`（默认等于并发度） |
+| **倾斜表想打平长尾，但不想加数据库连接数** | 只配 `reader.parameter.splitCount: 15` | `5`（继承 `core.json`） | `15`（5 个 worker 抢着跑 15 份） |
+
+## 4. RDBMS 分片策略：`splitMode: "sample"` 已移除
 
 - 原基于全表 `SELECT <pk> ... ORDER BY <pk>` 的 `splitMode: "sample"` 采样分片已移除，避免在千万级大表上触发全表/全索引扫描和计划阶段超时。
 - 默认仅保留轻量的 `MIN/MAX` `range` 切分（支持整数与日期/时间类型）。
