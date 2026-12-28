@@ -13,7 +13,7 @@ Ftp Writer 提供了向远程 FTP/SFTP 服务写入文件的能力，当前仅�
 | protocol       |    是    | string   | `ftp`           | 服务器协议，目前支持传输协议有 ftp 和 sftp                                                                                                                                      |
 | host           |    是    | string   | 无              | 服务器地址                                                                                                                                                                      |
 | port           |    否    | int      | 22/21           | ftp 默认为 21，sftp 默认为 22                                                                                                                                                   |
-| timeout        |    否    | int      | `60000`         | 连接ftp服务器连接超时时间，单位毫秒(ms)                                                                                                                                         |
+| timeout        |    否    | int      | `60000`         | 连接 FTP 服务器的超时时间，单位毫秒(ms)                                                                                                                                         |
 | connectPattern |    否    | string   | `PASV`          | 连接模式，仅支持 `PORT`, `PASV` 模式。ftp协议时使用                                                                                                                             |
 | username       |    是    | string   | 无              | 用户名                                                                                                                                                                          |
 | password       |    是    | string   | 无              | 访问密码                                                                                                                                                                        |
@@ -23,11 +23,11 @@ Ftp Writer 提供了向远程 FTP/SFTP 服务写入文件的能力，当前仅�
 | path           |    是    | string   | 无              | 远程FTP文件系统的路径信息，FtpWriter会写入Path目录下属多个文件                                                                                                                  |
 | fileName       |    是    | string   | 无              | 写入的文件名，该文件名会添加随机的后缀作为每个线程写入实际文件名                                                                                                                |
 | writeMode      |    是    | string   | 无              | 写入前数据清理处理模式，详见下文                                                                                                                                                |
-| fieldDelimiter |    是    | string   | `,`             | 描述：读取的字段分隔符                                                                                                                                                          |
+| fieldDelimiter |    是    | string   | `,`             | 描述：写入的字段分隔符                                                                                                                                                          |
 | compress       |    否    | string   | 无              | 文本压缩类型，支持 `zip`、`gzip`、`bzip2`、`xz`、`zstd`、`lzma`、`deflate`、`lz4-framed`、`lz4-block`、`snappy-framed`、`pack200`，压缩文件的扩展名（如 `.gz`）会追加到文件名后 |
-| encoding       |    否    | string   | `utf-8`         | 读取文件的编码配置                                                                                                                                                              |
+| encoding       |    否    | string   | `utf-8`         | 写入文件的编码配置                                                                                                                                                              |
 | dateFormat     |    否    | string   | 无              | 日期类型的数据序列化到文件中时的格式，例如 `"yyyy-MM-dd"`                                                                                                                       |
-| fileFormat     |    否    | string   | `text`          | 文件写出的格式，包括 csv, text 两种，                                                                                                                                           |
+| fileFormat     |    否    | string   | `text`          | 文件写出的格式，包括 `csv`、`text` 两种                                                                                                                                           |
 | header         |    否    | list     | 无              | text写出时的表头，示例 `['id', 'name', 'age']`                                                                                                                                  |
 | nullFormat     |    否    | string   | `\N`            | 定义哪些字符串可以表示为null                                                                                                                                                    |
 
@@ -41,8 +41,8 @@ Ftp Writer 提供了向远程 FTP/SFTP 服务写入文件的能力，当前仅�
 
 ### 认证
 
-从 `4.0.2` 版本开始， 支持私钥认证方式登录 SFTP 服务器，如果密码和私有都填写了，则两者认证方式都会尝试。
-注意，如果填写了 `keyPath`, `keyPass` 项，但 `useKey` 设置为 `false` ，插件依然不会尝试用私钥进行登录。
+从 `4.0.2` 版本开始，支持私钥认证方式登录 SFTP 服务器，如果密码和私钥都填写了，则两者认证方式都会尝试。
+注意，如果填写了 `keyPath`, `keyPass` 项，但 `useKey` 设置为 `false`，插件依然不会尝试用私钥进行登录。
 
 ## 类型转换
 

@@ -2,7 +2,7 @@
 
 Hive Reader 插件实现了从 [Apache Hive](https://hive.apache.org) 数据库读取数据的能力
 
-新增该插件的主要目的是解决使用 [RDBMS Reader][1] 插件读取 Hive 数据库时不能解决 Kerberos 认证的问题， 如果你的 Hive 数据库没有启用 Kerberos 认证，那么直接使用 [RDBMS Reader][1] 也可以。 如果启用了 Kerberos 认证，则可以使用该插件。
+新增该插件的主要目的是解决使用 [RDBMS Reader][1] 插件读取 Hive 数据库时不能解决 Kerberos 认证的问题，如果你的 Hive 数据库没有启用 Kerberos 认证，那么直接使用 [RDBMS Reader][1] 也可以。如果启用了 Kerberos 认证，则可以使用该插件。
 
 ## 示例
 
@@ -32,8 +32,8 @@ bin/addax.sh job/hive2stream.json
 | driver                 |    否    | string      | 无     | 自定义驱动类名，解决兼容性问题，详见下面描述                           |
 | username               |    是    | string      | 无     | 数据源的用户名                                                         |
 | password               |    否    | string      | 无     | 数据源指定用户名的密码，若无密码，可不指定                             |
-| table                  |    是    | list        | 无     | 所选取的需要同步的表名,使用 JSON 数据格式                              |
-| column                 |    是    | `list<map>` | 无     | 所配置的表中需要同步的列名集合，详细描述见 [rdbmreader][1]             |
+| table                  |    是    | list        | 无     | 所选取的需要同步的表名,使用 JSON 数组格式                              |
+| column                 |    是    | `list<map>` | 无     | 所配置的表中需要同步的列名集合，详细描述见 [rdbmsreader][1]             |
 | splitPk                |    否    | string      | 无     | 使用 splitPk 代表的字段进行数据分片，**Hive 上没有索引，每个 channel 都会全表扫描一次**，见下文说明 |
 | where                  |    否    | string      | 无     | 针对表的筛选条件                                                       |
 | querySql               |    否    | list        | 无     | 使用 SQL 来获取数据，当配置了这一项之后， `table`，`column` 配置项无效 |
@@ -44,9 +44,9 @@ bin/addax.sh job/hive2stream.json
 
 ### jdbcUrl
 
-连接 Hive 的 JDBC URL 有多种写法，一种是直接指定 HiveServer/HiveServer2 服务的主机名和端口即可，比如： `jdbc:hive2://node1:10000/default`
+连接 Hive 的 JDBC URL 有多种写法，一种是直接指定 HiveServer/HiveServer2 服务的主机名和端口即可，比如：`jdbc:hive2://node1:10000/default`
 
-如果你有多个 HiveServer/HiveServer2 服务，并采取用了服务发现，则可以通过指定 zookeeper 的方式来获得故障转移功能，类似如下：
+如果你有多个 HiveServer/HiveServer2 服务，并采用了服务发现，则可以通过指定 zookeeper 的方式来获得故障转移功能，类似如下：
 
 ```java
 jdbc:hive2://node1:2181,node2:2181,node3:2181/;serviceDiscoveryMode=zooKeeper;zooKeeperNamespace=hiveserver2
@@ -56,7 +56,7 @@ jdbc:hive2://node1:2181,node2:2181,node3:2181/;serviceDiscoveryMode=zooKeeper;zo
 
 ### driver
 
-当前 Addax 采用 **Hive 3.1.3** 的客户端（`plugin/reader/hivereader/libs/hive-*.jar`，包含 hive-jdbc、hive-service、hive-serde、hive-common 等一整套同版本 jar），驱动类名使用的 `org.apache.hive.jdbc.HiveDriver`， 如果当前的 Hive JDBC 驱动不兼容 Hive 数据库， 则可以通过以下步骤替换驱动。
+当前 Addax 采用 **Hive 3.1.3** 的客户端（`plugin/reader/hivereader/libs/hive-*.jar`，包含 hive-jdbc、hive-service、hive-serde、hive-common 等一整套同版本 jar），驱动类名使用 `org.apache.hive.jdbc.HiveDriver`，如果当前的 Hive JDBC 驱动不兼容 Hive 数据库，则可以通过以下步骤替换驱动。
 
 **替换插件内置的驱动**
 
@@ -70,7 +70,7 @@ jdbc:hive2://node1:2181,node2:2181,node3:2181/;serviceDiscoveryMode=zooKeeper;zo
 
 **指定驱动类名称**
 
-在你的 json 文件类，配置 `"driver": "<your jdbc class name>"`
+在你的 JSON 文件中，配置 `"driver": "<your jdbc class name>"`
 
 ### splitPk
 

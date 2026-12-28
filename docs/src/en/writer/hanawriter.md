@@ -20,7 +20,7 @@ col5 clob
 Here we use data generated from memory to import into HANA.
 
 <<<@/public/assets/jobs/hanawriter.json
-Save the above configuration file as `job/hana2stream.json`
+Save the above configuration file as `job/stream2hana.json`
 
 ### Execute Collection Command
 

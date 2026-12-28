@@ -5,7 +5,7 @@ TDengine Writer 插件实现了将数据写入 [TDengine](https://www.taosdata.c
 
 ## 前置条件
 
-考虑到性能问题，该插件使用了 TDengine 的 JDBC-JNI 驱动， 该驱动直接调用客户端 API（`libtaos.so` 或 `taos.dll`）将写入和查询请求发送到 `taosd` 实例。
+考虑到性能问题，该插件使用了 TDengine 的 JDBC-JNI 驱动，该驱动直接调用客户端 API（`libtaos.so` 或 `taos.dll`）将写入和查询请求发送到 `taosd` 实例。
 因此在使用之前需要配置好动态库链接文件。
 
 首先将 `plugin/writer/tdenginewriter/libs/libtaos.so.2.0.16.0` 拷贝到 `/usr/lib64` 目录，然后执行下面的命令创建软链接
@@ -76,7 +76,7 @@ bin/addax.sh job/tdengine2stream.json
 
 ## 类型转换
 
-目前 TDenginereader 支持 TDengine 所有类型，具体如下
+目前 TDengine Writer 支持 TDengine 的所有类型，具体如下
 
 | Addax 内部类型 | TDengine 数据类型                         |
 | -------------- | ----------------------------------------- |
@@ -91,5 +91,5 @@ TDengine 2.0.16
 
 ## 注意事项
 
-- TDengine JDBC-JNI 驱动和动态库版本要求一一匹配，因此如果你的数据版本并不是 `2.0.16`，则需要同时替换动态库和插件目录中的JDBC驱动
-- TDengine 的时序字段（timestamp）默认最小值为 `1500000000000`，即 `2017-07-14 10:40:00.0`，如果你写入的时许时间戳小于该值，则会报错
+- TDengine JDBC-JNI 驱动和动态库版本要求一一匹配，因此如果你的数据库版本并不是 `2.0.16`，则需要同时替换动态库和插件目录中的JDBC驱动
+- TDengine 的时序字段（timestamp）默认最小值为 `1500000000000`，即 `2017-07-14 10:40:00.0`，如果你写入的时序时间戳小于该值，则会报错

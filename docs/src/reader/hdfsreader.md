@@ -16,7 +16,7 @@ HDFS Reader 提供了读取分布式文件系统 Hadoop HDFS 数据存储的能�
 1. 支持 textfile, orcfile, parquet, rcfile, sequence file 和 csv 格式的文件，且要求文件内容存放的是一张逻辑意义上的二维表。
 2. 支持多种类型数据读取(使用 String 表示)，支持列裁剪，支持列常量
 3. 支持递归读取，支持通配符（`*` 和 `?`）。
-4. 支持常见的压缩算法，包括 GZIP， SNAPPY， ZLIB 等。
+4. 支持常见的压缩算法，包括 GZIP、SNAPPY、ZLIB 等。
 5. 多个 File 可以支持并发读取。
 6. 支持 sequence file 数据压缩，目前支持 lzo 压缩方式。
 7. csv 类型支持压缩格式有：gzip、bz2、zip、lzo、lzo_deflate、snappy。
@@ -51,7 +51,7 @@ HDFS Reader 提供了读取分布式文件系统 Hadoop HDFS 数据存储的能�
 
 1. 当指定单个 Hdfs 文件，HdfsReader 暂时只能使用单线程进行数据抽取。二期考虑在非压缩文件情况下针对单个 File 可以进行多线程并发读取。
 2. 当指定多个 Hdfs 文件，HdfsReader 支持使用多线程进行数据抽取。线程并发数通过通道数指定。
-3. 当指定通配符，HdfsReader 尝试遍历出多个文件信息。例如: 指定 `/*` 代表读取 `/` 目录下所有的文件，指定 `/bazhen/*` 代表读取 bazhen 目录下游所有的文件。HdfsReader 目前只支持 `*`和 `?` 作为文件通配符。
+3. 当指定通配符，HdfsReader 尝试遍历出多个文件信息。例如: 指定 `/*` 代表读取 `/` 目录下所有的文件，指定 `/bazhen/*` 代表读取 `bazhen` 目录下的所有文件。HdfsReader 目前只支持 `*`和 `?` 作为文件通配符。
 
 特别需要注意的是，Addax 会将一个作业下同步的所有的文件视作同一张数据表。用户必须自己保证所有的 File 能够适配同一套 schema 信息。并且提供给 Addax 权限可读。
 
@@ -133,7 +133,7 @@ HDFS Reader 提供了读取分布式文件系统 Hadoop HDFS 数据存储的能�
 }
 ```
 
-这里的 `cluster` 表示 HDFS 配置成 HA 时的名字，也是 `defaultFS` 配置项中的名字 如果实际环境中的名字不是 `cluster` ，则上述配置中所有写有 `cluster` 都需要替换
+这里的 `cluster` 表示 HDFS 配置成 HA 时的名字，也是 `defaultFS` 配置项中的名字 如果实际环境中的名字不是 `cluster`，则上述配置中所有写有 `cluster` 的地方都需要替换。
 
 ### csvReaderConfig
 
@@ -178,7 +178,7 @@ boolean captureRawRecord = true;
 }
 ```
 
-如果配置了 `hdfsSitePath` , 则插件会从该文件中获得访问 HDFS 文件系统必要的配置，从而在大部分情况下不在需要配置 `hadoopConfig`，减少配置量。
+如果配置了 `hdfsSitePath` , 则插件会从该文件中获得访问 HDFS 文件系统必要的配置，从而在大部分情况下不再需要配置 `hadoopConfig`，减少配置量。
 
 对于把 Addax 部署在 Hadoop 集群上的场景，推荐使用这种方式。
 
@@ -195,7 +195,7 @@ boolean captureRawRecord = true;
 
 其中：
 
-- Long 是指 Hdfs 文件文本中使用整形的字符串表示形式，例如 `123456789`
+- Long 是指 Hdfs 文件文本中使用整型的字符串表示形式，例如 `123456789`
 - Double 是指 Hdfs 文件文本中使用 Double 的字符串表示形式，例如 `3.1415`
 - Boolean 是指 Hdfs 文件文本中使用 Boolean 的字符串表示形式，例如 `true`、`false`。不区分大小写。
 - Date 是指 Hdfs 文件文本中使用 Date 的字符串表示形式，例如 `2014-12-31`

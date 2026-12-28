@@ -1,6 +1,6 @@
 # SQLite Reader
 
-SQLite Reader 插件用于读取指定目录下的 sqlite 文件， 他继承于 [RDBMS Reader](rdbmsreader)
+SQLite Reader 插件用于读取指定目录下的 sqlite 文件，它继承于 [RDBMS Reader](rdbmsreader)
 
 ## 示例
 

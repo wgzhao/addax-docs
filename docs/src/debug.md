@@ -2,9 +2,9 @@
 
 如果你想在本地修改或者调试代码，可以参考以下方式，以下的操作均以 [Intellij IDEA](https://www.jetbrains.com/idea/) 开发工具为例。
 
-调试可以分成两方方式，一种是代码和二进制包都在本地，我们称之为本地调试；另外一种源代码在本地，但二进制程序已经部署在远程，这种情况下我们称之为远程调试。
+调试可以分成两种方式，一种是代码和二进制包都在本地，我们称之为本地调试；另一种是源代码在本地，但二进制程序已部署在远程，这种情况下我们称之为远程调试。
 
-下面分别描述
+下面分别介绍。
 
 ## 本地调试
 
@@ -18,21 +18,21 @@
 
 ### 配置 IDEA
 
-打开 IDEA工具，并打开 `addax` 项目源代码，打开 `plugin/reader/streamreader/StreamReader.java` 文件，找到 `parseMixupFunctions` 函数，并在函数申明处的点击左侧边缘处增加断点。如下图所示：
+打开 IDEA 工具，并打开 `addax` 项目源代码，打开 `plugin/reader/streamreader/StreamReader.java` 文件，找到 `parseMixupFunctions` 函数，并在函数声明处的左侧边缘点击添加断点。如下图所示：
 
 ![setup debug point](/images/debug-1.png)
 
-点击 `IDEA` 的 `Run->Edit Configurations...` 菜单，在弹出的 `Run/Debug Configurations` 窗口，点击左上角的 `+` 按钮，然后选择 `Application` ，在右侧配置框中，填写相关信息如下：
+点击 `IDEA` 的 `Run->Edit Configurations...` 菜单，在弹出的 `Run/Debug Configurations` 窗口，点击左上角的 `+` 按钮，然后选择 `Application`，在右侧配置框中，填写相关信息如下：
 
 - Name: 调试描述名称，这里可以按照自己喜好填写
 - Run on: 选择 `Local machine`
 - Build and run:
-  - 第一个框: 选择 JDK 版本，当前支持 17 版本，建议选择 17 版本
-  - 第二个框: 选择 `addax-core` 模块
+  - 第一个框：选择 JDK 版本，当前支持 17 版本，建议选择 17 版本
+  - 第二个框：选择 `addax-core` 模块
   - `Main class`: 填写 `com.wgzhao.addax.core.Engine`
   - 点击 `Modify options`，在弹出的下拉框中，选择 `Add VM Options`，在增加的 `VM Options` 中，填写 `-Daddax.home=/opt/app/addax/4.0.3`。如果你的reader或者writer依赖了lib中的代码，则还需要添加 `-classpath .:/opt/app/addax/4.0.3/lib/*`，如果没有依赖，则不需要添加。
   - `Program arguments`: 填写 `-job job/job.json`
-- `Working directory`： 填写 `/opt/app/addax/4.0.3`
+- `Working directory`：填写 `/opt/app/addax/4.0.3`
 
 其他保持不变，点击 `Apply` 按钮。得到类似下图配置内容
 
@@ -55,7 +55,7 @@
 同样的，上述 job 文件运行没有符合我们的预期，猜测是 `streamreader` 这个插件的 `parseMixupFunctions` 函数有问题，我想调试看具体问题在哪里。
 
 ::: warning 端口占用
-远程调试需要在服务器打开 `9999` 端口，因此要保证服务器上的 `9999` 端口没有被占用；如果被占用，需要按下文修改端口。
+远程调试需要在服务器打开 `9999` 端口，因此要保证服务器上的 `9999` 端口没有被占用；如果被占用，请按下文修改端口。
 :::
 
 修改方式如下：
@@ -67,11 +67,11 @@
 
 ### 配置 IDEA 用于远程调试
 
-打开 IDEA工具，并打开 `addax` 项目源代码，打开 `plugin/reader/streamreader/StreamReader.java` 文件，找到 `parseMixupFunctions` 函数，并在函数申明处的点击左侧边缘处增加断点。如下图所示：
+打开 IDEA 工具，并打开 `addax` 项目源代码，打开 `plugin/reader/streamreader/StreamReader.java` 文件，找到 `parseMixupFunctions` 函数，并在函数声明处的左侧边缘点击添加断点。如下图所示：
 
 ![setup debug point](/images/debug-1.png)
 
-点击 `IDEA` 的 `Run->Edit Configurations...` 菜单，在弹出的 `Run/Debug Configurations` 窗口，点击左上角的 `+` 按钮，然后选择 `Remote JVM Debug` ，在右侧配置框中，填写相关信息如下：
+点击 `IDEA` 的 `Run->Edit Configurations...` 菜单，在弹出的 `Run/Debug Configurations` 窗口，点击左上角的 `+` 按钮，然后选择 `Remote JVM Debug`，在右侧配置框中，填写相关信息如下：
 
 - Name: 调试描述名称，这里可以按照自己喜好填写
 - Configuration:
@@ -90,7 +90,7 @@
 
 ### 运行调试
 
-运行远程调试分成两个步骤，一是启动程序，二是调试工具联接到运行的程序上。
+运行远程调试分成两个步骤，一是启动程序，二是调试工具连接到运行中的程序上。
 
 在远程服务器上运行如下命令：
 
@@ -99,10 +99,11 @@
 如果运行正常，会得到如下信息：
 
 ```shell
-bin/addax.sh -d job/job.jsonListening for transport dt_socket at address: 9999
+bin/addax.sh -d job/job.json
+Listening for transport dt_socket at address: 9999
 ```
 
-表示程序监听在 `9999` 端口上，等待联接。
+表示程序在 `9999` 端口上监听，等待连接。
 
 返回 `IDEA` 窗口，点击工具栏上绿色 DEBUG 小虫按钮，开始调试，如果运行正常，会得到类似下图的调试窗口：
 

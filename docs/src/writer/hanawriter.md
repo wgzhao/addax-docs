@@ -21,7 +21,7 @@ col5 clob
 
 <<<@/public/assets/jobs/hanawriter.json
 
-将上述配置文件保存为 `job/hana2stream.json`
+将上述配置文件保存为 `job/stream2hana.json`
 
 ### 执行采集命令
 

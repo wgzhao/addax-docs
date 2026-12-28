@@ -22,7 +22,7 @@ Cassandra Writer 插件用于向 [Cassandra](https://cassandra.apache.org) 写�
 | keyspace                |    是    | string   | 无             | 需要同步的表所在的 keyspace                      |
 | table                   |    是    | string   | 无             | 所选取的需要同步的表                             |
 | column                  |    是    | list     | 无             | 所配置的表中需要同步的列集合                     |
-| consistancyLevel        |    否    | string   | `LOCAL_QUORUM` | 数据一致性级别,                                  |
+| consistancyLevel        |    否    | string   | `LOCAL_QUORUM` | 数据一致性级别                                  |
 | batchSize               |    否    | int      | 1              | 一次批量提交(UNLOGGED BATCH)的记录数大小（条数） |
 
 ### column

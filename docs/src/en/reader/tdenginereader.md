@@ -45,7 +45,7 @@ Command output is similar to the following:
 | username      |   Yes    | string | None          | Username of data source                                                                                                                                            |
 | password      |    No    | string | None          | Password for specified username of data source                                                                                                                     |
 | table         |   Yes    | list   | None          | Selected table names to be synchronized, using JSON data format. When configured for multiple tables, users need to ensure multiple tables have the same structure |
-| column        |   Yes    | list   | None          | Collection of column names to be synchronized in configured table, detailed description [rdbmreader](rdbmsreader)                                               |
+| column        |   Yes    | list   | None          | Collection of column names to be synchronized in configured table, detailed description [rdbmsreader](rdbmsreader)                                               |
 | where         |    No    | string | None          | Filtering conditions for the table                                                                                                                                 |
 | querySql      |    No    | list   | None          | Use custom SQL instead of specified table to get data. When this item is configured, Addax system will ignore `table`, `column` configuration items                |
 | beginDateTime |   Yes    | string | None          | Data start time, Job migrates data from `beginDateTime` to `endDateTime`, format is `yyyy-MM-dd HH:mm:ss`                                                          |
@@ -63,7 +63,7 @@ Used to divide `task`. For example, `20d` represents dividing data into 1 `task`
 
 ### Using JDBC-RESTful Interface
 
-If you don't want to depend on local libraries or don't have permissions, you can use the `JDBC-RESTful` interface to write to tables. Compared to JDBC-JNI, the configuration differences are:
+If you don't want to depend on local libraries or don't have permissions, you can use the `JDBC-RESTful` interface to read from tables. Compared to JDBC-JNI, the configuration differences are:
 
 - driverClass specified as `com.taosdata.jdbc.rs.RestfulDriver`
 - jdbcUrl starts with `jdbc:TAOS-RS://`

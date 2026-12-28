@@ -17,6 +17,6 @@ Redis Reader 插件用于读取 [Redis RDB](https://redis.io) 数据
 
 ## 约束限制
 
-1. 不支持直接读取任何不支持 `sync` 命令的 redis server，如果需要请备份的rdb文件进行读取。
+1. 不支持直接读取任何不支持 `sync` 命令的 redis server，如需读取，请先备份出 RDB 文件后再读取。
 2. 如果是原生redis cluster集群，请填写所有master节点的tcp地址，`redisreader` 插件会自动dump 所有节点的rdb文件。
-3. 仅解析 `String` 数据类型，其他复合类型(`Sets`, `List` 等会忽略)
+3. 仅解析 `String` 数据类型，其他复合类型（`Sets`、`List` 等）会被忽略

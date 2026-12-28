@@ -1,6 +1,6 @@
 # StarRocks Writer
 
-The StarRocks Writer plugin writes data to a [StarRocks](https://www.starrocks.com/zh-CN/index) database in a streaming fashion. Internally it connects through the Doris HTTP port (8030) and then loads the data with [Stream Load](https://docs.starrocks.com/zh-cn/main/loading/StreamLoad). Compared with `insert into`, it is considerably more efficient and is the officially recommended way to load data in production.
+The StarRocks Writer plugin writes data to a [StarRocks](https://www.starrocks.com/zh-CN/index) database in a streaming fashion. Internally it connects through the StarRocks HTTP port (8030) and then loads the data with [Stream Load](https://docs.starrocks.com/zh-cn/main/loading/StreamLoad). Compared with `insert into`, it is considerably more efficient and is the officially recommended way to load data in production.
 
 StarRocks is a MySQL protocol compatible database backend, so it can be read with [MySQLReader](../reader/mysqlreader).
 

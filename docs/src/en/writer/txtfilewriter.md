@@ -13,9 +13,9 @@ TxtFile Writer provides writing CSV-like format to one or more table files in lo
 | path           |   Yes    | string    | None          | Path information of local file system, write multiple files under Path directory                      |
 | fileName       |   Yes    | string    | None          | Name of file to write, this filename will have random suffix added as actual filename for each thread |
 | writeMode      |   Yes    | string    | None          | Data cleanup processing mode before writing, see below                                                |
-| fieldDelimiter |   Yes    | string    | `,`           | Field delimiter for reading                                                                           |
+| fieldDelimiter |   Yes    | string    | `,`           | Field delimiter for writing                                                                           |
 | compress       |    No    | string    | None          | Text compression type, supports `zip`, `lzo`, `lzop`, `tgz`, `bzip2`                                  |
-| encoding       |    No    | string    | utf-8         | Encoding configuration for reading files                                                              |
+| encoding       |    No    | string    | utf-8         | Encoding configuration for writing files                                                              |
 | nullFormat     |    No    | string    | `\N`          | Define which strings can represent null                                                               |
 | dateFormat     |    No    | string    | None          | Format when date type data is serialized to file, e.g. `"yyyy-MM-dd"`                                 |
 | fileFormat     |    No    | string    | text          | Format of file output, see below                                                                      |

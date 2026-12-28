@@ -1,6 +1,6 @@
 # Stream Reader
 
-Stream Reader 是一个从内存读取数据的插件， 他主要用来快速生成期望的数据并对写入插件进行测试
+Stream Reader 是一个从内存读取数据的插件，它主要用来快速生成期望的数据并对写入插件进行测试
 
 一个完整的 StreamReader 配置文件如下：
 
@@ -113,11 +113,11 @@ StreamReader 还支持递增函数，比如我们要得到一个从1开始，每
   - s/second
   - w/week
 
-配置项 `sliceRecordCount` 用来指定要生成的数据条数，如果指定的 `channel`，则实际生成的记录数为 `sliceRecordCount * channel`
+配置项 `sliceRecordCount` 用来指定要生成的数据条数，如果指定了 `channel`，则实际生成的记录数为 `sliceRecordCount * channel`
 
 ## 内置数据规则
 
-除了按类型生成常量、随机值和递增数列，StreamReader 还可以按业务规则直接生成贴近真实数据的数据，比如身份证号码、银行卡号、地址、公司名称等。这类列使用 `rule` 配置项来指定规则，无需配置 `value`，例如：
+除了按类型生成常量、随机值和递增数列，StreamReader 还可以按业务规则直接生成贴近真实业务的数据，比如身份证号码、银行卡号、地址、公司名称等。这类列使用 `rule` 配置项来指定规则，无需配置 `value`，例如：
 
 ```json
 {

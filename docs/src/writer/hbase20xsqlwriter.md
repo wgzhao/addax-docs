@@ -13,11 +13,11 @@ HBase 1.x 的支持已在 6.0.11 版本移除，本插件仅支持 HBase 2.x。
 | 配置项                 | 是否必须 | 数据类型 | 默认值 | 描述                                                        |
 | :--------------------- | :------: | -------- | ------ | ----------------------------------------------------------- |
 | jdbcUrl                |    是    | string   | 无     | Phoenix 连接地址                                            |
-| table                  |    是    | string   | 无     | 所要读取表名                                                |
+| table                  |    是    | string   | 无     | 所要写入的表名                                                |
 | schema                 |    否    | string   | 无     | 表所在的 schema                                             |
 | batchSize              |    否    | int      | 256    | 一次批量写入的最大行数                                      |
 | column                 |    否    | list     | 无     | 列名，大小写敏感，通常phoenix的列名都是**大写**             |
-| nullMode               |    否    | string   | skip   | 读取的 null 值时，如何处理, 详述见下                        |
+| nullMode               |    否    | string   | skip   | 遇到 null 值时如何处理, 详述见下                        |
 | haveKerberos           |    否    | boolean  | false  | 是否启用Kerberos认证, true 表示启用, false 表示不启用       |
 | kerberosPrincipal      |    否    | string   | 无     | kerberos 凭证信息，仅当 `havekerberos` 启用后有效           |
 | kerberosKeytabFilePath |    否    | string   | 无     | kerberos 凭证文件的绝对路径，仅当 `havekerberos` 启用后有效 |
@@ -65,7 +65,7 @@ jdbc:phoenix [ :<zookeeper quorum> [ :<port number> [ :<root node> [ :<principal
 
 `skip` 表示不向hbase写这列；`empty`：写入 `HConstants.EMPTY_BYTE_ARRAY`，即`new byte [0]`
 
-注意：thick 模式启用kerberos认证后，程序需要知道`hbase-site.xml` 所在的路径，一种办法是运行执行在环境变量 `CLASSPATH` 中增加该文件的所在路径。
+注意：thick 模式启用kerberos认证后，程序需要知道`hbase-site.xml` 所在的路径，一种办法是在运行前将环境变量 `CLASSPATH` 加上该文件的所在路径。
 
 另外一个解决办法是将 `hbase-site.xml` 文件拷贝到插件的 `libs` 目录里。thin 模式的 kerberos 凭证通过连接串传递，不需要 `hbase-site.xml`。
 

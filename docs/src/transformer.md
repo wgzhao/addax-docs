@@ -2,7 +2,7 @@
 
 ## Transformer 定义
 
-在数据同步、传输过程中，存在用户对于数据传输进行特殊定制化的需求场景，包括裁剪列、转换列等工作，可以借助ETL的T过程实现(Transformer)。Addax包含了完成的E(Extract)、T(Transformer)、L(Load)支持。
+在数据同步、传输过程中，存在用户对于数据传输进行特殊定制化的需求场景，包括裁剪列、转换列等工作，可以借助ETL的T过程实现(Transformer)。Addax 提供了完整的 E（Extract）、T（Transformer）、L（Load）支持。
 
 ## 运行模型
 
@@ -59,7 +59,7 @@ source ==> fr ==> target
 - `pos`: 字段值的开始位置
 - `length`: 目标字段长度
 
-返回： 从字符串的指定位置（包含）截取指定长度的字符串。如果开始位置非法抛出异常。如果字段为空值，直接返回（即不参与本transformer）
+返回：从字符串的指定位置（包含）截取指定长度的字符串。如果开始位置非法抛出异常。如果字段为空值，直接返回（即不参与本transformer）
 
 ### dx_pad
 
@@ -72,12 +72,12 @@ source ==> fr ==> target
 - `length`: 目标字段长度
 - `chr`: 需要填充的字符，不能为空字符串
 
-返回： 如果源字符串长度小于目标字段长度，按照位置添加pad字符后返回。如果长于，直接截断（都截右边）。如果字段为空值，转换为空字符串进行pad，即最后的字符串全是需要pad的字符
+返回：如果源字符串长度小于目标字段长度，按照位置添加pad字符后返回。如果长于，直接截断（都截右边）。如果字段为空值，转换为空字符串进行pad，即最后的字符串全是需要pad的字符
 
 举例：
 
-- `dx_pad(1,"l","4","A")`: 如果 `column 1` 的值为 `xyz=> Axyz`， 则转换后的值为 `xyzzzzz => xyzz`
-- `dx_pad(1,"r","4","A")`, 如果 `column 1` 的值为 `xyz=> xyzA`， 值为 `xyzzzzz => xyzz`
+- `dx_pad(1, "l", "4", "A")`：`xyz` 转换为 `Axyz`，`xyzzzzz` 转换为 `xyzz`
+- `dx_pad(1, "r", "4", "A")`：`xyz` 转换为 `xyzA`，`xyzzzzz` 转换为 `xyzz`
 
 ### dx_replace
 
@@ -90,12 +90,12 @@ source ==> fr ==> target
 - `length`: 需要替换的字段长度
 - `str`: 要替换的字符串
 
-返回： 从字符串的指定位置（包含）替换指定长度的字符串。如果开始位置非法抛出异常。如果字段为空值，直接返回（即不参与本transformer）
+返回：从字符串的指定位置（包含）替换指定长度的字符串。如果开始位置非法抛出异常。如果字段为空值，直接返回（即不参与本transformer）
 
 举例：
 
-- `dx_replace(1,"2","4","****")`: 如果 `column 1` 的值为 `addaxTest`, 则转换为 `da****est`
-- `dx_replace(1,"5","10","****")` 如果 `column 1` 的值为 `addaxTest` 则转换为 `data****`
+- `dx_replace(1,"2","4","****")`: 如果 `column 1` 的值为 `addaxTest`，则转换为 `ad****est`
+- `dx_replace(1,"5","10","****")` 如果 `column 1` 的值为 `addaxTest`，则转换为 `addax****`
 
 ### dx_filter
 
@@ -110,16 +110,16 @@ source ==> fr ==> target
 返回：
 
 - 如果匹配正则表达式，返回Null，表示过滤该行。不匹配表达式时，表示保留该行。（注意是该行）。对于 `>`, `=`, `<`都是对字段直接compare的结果.
-- `like` ， `not like` 是将字段转换成字符类型，然后和目标正则表达式进行全匹配。
+- `like`，`not like` 是将字段转换成字符类型，然后和目标正则表达式进行全匹配。
 - `>`, `=`, `<`, `>=`, `!=`, `<=` ,按照类型进行比较, 数值类型按大小比较,字符及布尔类型按照字典序比较
-- 如果目标字段为空（null），对于 `= null` 的过滤条件，将满足条件，被过滤。`！=null` 的过滤条件，null不满足过滤条件，不被过滤。 `like`，字段为null不满足条件，不被过滤，和 `not like`，字段为null满足条件，被过滤。
+- 如果目标字段为空（null），对于 `= null` 的过滤条件，null 满足条件并会被过滤。`!= null` 的过滤条件，null不满足过滤条件，不会被过滤。`like`，字段为null不满足条件，不被过滤，和 `not like`，字段为null满足条件，被过滤。
 
 举例
 
 - `dx_filter(1,"like","dataTest")`
 - `dx_filter(1,">=","10")`
 
-关联filter暂不支持，即多个字段的联合判断，函参太过复杂，用户难以使用。
+关联filter暂不支持，即多个字段的联合判断，参数太过复杂，用户难以使用。
 
 ### dx_map
 
@@ -240,7 +240,7 @@ String code3="Column column = record.getColumn(1);\n"+
 " return record;";
 ```
 
-从 `4.1.2` 版本开始， `dx_groovy` 支持从外部文件加载 groovy 代码，读取文件的相对路径为 `$ADDAX_HOME` 变量所在的目录，也就是 Addax 的安装目录。
+从 `4.1.2` 版本开始，`dx_groovy` 支持从外部文件加载 groovy 代码，读取文件的相对路径为 `$ADDAX_HOME` 变量所在的目录，也就是 Addax 的安装目录。
 
 以实现 `subStr` 为例，我们可以创建 `job/substr.groovy` 文件，内容如下：
 
@@ -252,7 +252,7 @@ record.setColumn(1, new StringColumn(newValue))
 return record
 ```
 
-然后在 `job` 文件中这样去定义：
+然后在 `job` 文件中这样定义：
 
 ```json
 {

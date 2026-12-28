@@ -1,6 +1,6 @@
 # Postgresql Writer
 
-Postgresql Writer 插件实现了写入数据到 [PostgreSQL](https://postgresql.org) 数据库库表的功能。
+Postgresql Writer 插件实现了写入数据到 [PostgreSQL](https://postgresql.org) 数据库表的功能。
 
 ## 示例
 
@@ -48,7 +48,7 @@ bin/addax.sh job/pg2pg.json
 
 ### writeMode
 
-默认情况下， 采取 `insert into` 语法写入 postgresql 表，如果你希望采取主键存在时更新，不存在则写入的方式， 可以使用 `update` 模式。假定表的主键为 `id` ,则 `writeMode` 配置方法如下：
+默认情况下，采取 `insert into` 语法写入 postgresql 表，如果你希望采取主键存在时更新，不存在则写入的方式，可以使用 `update` 模式。假定表的主键为 `id` ,则 `writeMode` 配置方法如下：
 
 ```json
 "writeMode": "update(id)"
@@ -60,7 +60,7 @@ bin/addax.sh job/pg2pg.json
 "writeMode": "update(col1, col2)"
 ```
 
-注： `update` 模式在 `3.1.6` 版本首次增加，之前版本并不支持。
+注：`update` 模式在 `3.1.6` 版本首次增加，之前版本并不支持。
 
 ## 类型转换
 
@@ -94,4 +94,4 @@ bin/addax.sh job/pg2pg.json
 
 ## 已知限制
 
-除以上列出的数据类型外，其他数据类型理论上均为转为字符串类型，但不确保准确性
+除以上列出的数据类型外，其他数据类型理论上均会转为字符串类型，但不确保准确性

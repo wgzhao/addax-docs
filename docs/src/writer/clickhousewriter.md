@@ -6,13 +6,13 @@ ClickHouse Writer 插件用于向 [ClickHouse](https://clickhouse.com) 写入数
 
 以下示例我们演示从 clickhouse 中读取一张表的内容，并写入到相同表结构的另外一张表中，用来测试插件所支持的数据结构
 
-### 表结构以数据
+### 表结构及数据
 
 假定要读取的表结构及数据如下：
 
 <<<@/public/assets/sql/clickhouse.sql
 
-要写入的表采取和读取表结构相同，其建表语句如下：
+要写入的表采用与读取表相同的结构，其建表语句如下：
 
 ```sql
 create table ck_addax_writer as ck_addax;

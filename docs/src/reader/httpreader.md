@@ -55,13 +55,13 @@ bin/addax.sh job/httpreader2stream.json
 | resultKey     |    否    |  string  |   无   | 要获取结果的那个 key 值，如果是获取整个返回值，则可以不用填写        |
 | method        |    否    |  string  |  get   | 请求模式，仅支持 GET，POST 两种，不区分大小写                        |
 | column        |    是    |   list   |   无   | 要获取的 key，配置为 `"*"` 表示获取本页记录的所有 key 值             |
-| username      |    否    |  string  |   无   | 接口请求需要的认证帐号(如有)，与 `password` 必须成对配置             |
+| username      |    否    |  string  |   无   | 接口请求需要的认证账号（如有），与 `password` 必须成对配置             |
 | password      |    否    |  string  |   无   | 接口请求需要的密码(如有)                                             |
 | authConfig    |    否    |   map    |   无   | 鉴权接口配置，先调用鉴权接口拿 token，再用于业务接口请求头           |
 | token         |    否    |  string  |   无   | 直接指定业务接口的 token，配置了 `authConfig` 时以鉴权接口返回的为准 |
 | proxy         |    否    |   map    |   无   | 代理地址,详见下面描述                                                |
 | headers       |    否    |   map    |   无   | 定制的请求头信息，不能包含 `Host`、`Connection` 等客户端保留头       |
-| isPage        |    否    | boolean  |   无   | 接口是否分支分页                                                     |
+| isPage        |    否    | boolean  |   无   | 接口是否支持分页                                                     |
 | pageParams    |    否    |   map    |   无   | 分页参数                                                             |
 | maxPages      |    否    |   int    |   0    | 分页请求数的上限，`0` 表示不限制                                     |
 | prefetchPages |    否    |   int    |   1    | 同时在途的页数，下一页会在当前页解析/写出期间就发起请求              |
@@ -71,9 +71,9 @@ bin/addax.sh job/httpreader2stream.json
 
 ### reqParams
 
-reqParams 是请求参数， 如果请求是 `GET` 方式，则会以 `k=v` 的方式拼接在 `url` 的后面。
+reqParams 是请求参数，如果请求是 `GET` 方式，则会以 `k=v` 的方式拼接在 `url` 的后面。
 如果请求的是 `POST` 模式，则会把 `reqParams` 当做 JSON 内容作为请求体发送。
-特别的，如果在 `POST` 模式下，如果你发送的请求提并不是一个 `k-v` 结构，则可以把 `key` 设置为空字符串，类似如下：
+特别的，如果在 `POST` 模式下，如果你发送的请求体并不是一个 `k-v` 结构，则可以把 `key` 设置为空字符串，类似如下：
 
 ```json
 {
@@ -83,7 +83,7 @@ reqParams 是请求参数， 如果请求是 `GET` 方式，则会以 `k=v` 的�
 }
 ```
 
-程序会针对这种进行进行特别处理。
+程序会针对这种情况进行特别处理。
 
 需要注意：
 
@@ -151,7 +151,7 @@ reqParams 是请求参数， 如果请求是 `GET` 方式，则会以 `k=v` 的�
 
 ### column
 
-`column` 除了直接指定 key 之外，还允许用 JSON Xpath 风格来指定需要获取的 key 值，假定你要读取的 JSON 文件如下：
+`column` 除了直接指定 key 之外，还允许用 JSONPath 风格来指定需要获取的 key 值，假定你要读取的 JSON 文件如下：
 
 ```json
 {
@@ -232,7 +232,7 @@ reqParams 是请求参数， 如果请求是 `GET` 方式，则会以 `k=v` 的�
 
 `isPage` 参数用来指定接口是否分页，它是一个布尔值，如果为 `true` 则表示接口分页，否则表示不分页。
 
-当接口支持分页时，该直接会自动分页读取，直到接口返回的最后一次返回的数据的记录数小于每页的记录数为止。
+当接口支持分页时，该插件会自动分页读取，直到接口返回的最后一次返回的数据的记录数小于每页的记录数为止。
 
 如果接口每页都返回满页（例如接口忽略了分页参数），那么仅靠"记录数小于每页大小"无法结束循环。
 此时 `maxPages` 可以用来设置请求页数上限；另外当连续两次拿到**完全相同且满页**的响应时，
@@ -257,11 +257,11 @@ reqParams 是请求参数， 如果请求是 `GET` 方式，则会以 `k=v` 的�
 
 ### pageParams
 
-`pageParams` 参数仅在 `isPage` 参数为 `true` 时生效，它是一个 JSON 字典，包含两个可选字段 `pageIndex` 和 `pageSize` 。
+`pageParams` 参数仅在 `isPage` 参数为 `true` 时生效，它是一个 JSON 字典，包含两个可选字段 `pageIndex` 和 `pageSize`。
 
-`pageIndex` 用来表示用于分页指示的当前页面，他是一个 JSON 字段，包含两个可选字段 `key` 和 `value` ，其中 `key` 用来指定表示页码的参数名，`value` 用来指定当前页码的值。
+`pageIndex` 用来表示用于分页指示的当前页面，它是一个 JSON 对象，包含两个可选字段 `key` 和 `value`，其中 `key` 用来指定表示页码的参数名，`value` 用来指定当前页码的值。
 
-`pageSize` 用来表示用于分页指示的每页大小，他是一个 JSON 字段，包含两个可选字段 `key` 和 `value` ，其中 `key` 用来指定表示每页大小的参数名，`value` 用来指定每页大小的值。
+`pageSize` 用来表示用于分页指示的每页大小，它是一个 JSON 对象，包含两个可选字段 `key` 和 `value`，其中 `key` 用来指定表示每页大小的参数名，`value` 用来指定每页大小的值。
 
 这两个参数的默认值如下：
 
@@ -280,7 +280,7 @@ reqParams 是请求参数， 如果请求是 `GET` 方式，则会以 `k=v` 的�
 }
 ```
 
-如果你的接口分页参数不是 `pageIndex` 和 `pageSize` ，则可以通过 `pageParams` 参数来指定。比如
+如果你的接口分页参数不是 `pageIndex` 和 `pageSize`，则可以通过 `pageParams` 参数来指定。比如
 
 ```json
 {
@@ -298,7 +298,7 @@ reqParams 是请求参数， 如果请求是 `GET` 方式，则会以 `k=v` 的�
 }
 ```
 
-这表示你传递给接口的分页参数为 `page=1&size=100` 。
+这表示你传递给接口的分页参数为 `page=1&size=100`。
 
 ### 响应处理
 
@@ -311,7 +311,7 @@ reqParams 是请求参数， 如果请求是 `GET` 方式，则会以 `k=v` 的�
 
 ## 限制说明
 
-1. 返回的结果必须是 JSON 类型
+1. 返回的结果必须是 JSON 格式
 2. 当前所有 key 的值均当作字符串类型
 3. 当前仅支持“任务启动时鉴权一次”，不支持运行中自动刷新 token
 4. 读取任务不做拆分（`split` 只返回一个 task）；分页默认按顺序推进（见 `prefetchPages`）

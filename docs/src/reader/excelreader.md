@@ -11,7 +11,7 @@
 
 - `demo.xlsx` 是 Excel 新格式
 - `demo_old.xls` 是 Excel 老格式
-- `demo_gbk.xlsx` 是在 Windows 下创建，已 GBK 编码存储的文件
+- `demo_gbk.xlsx` 是在 Windows 下创建、以 GBK 编码存储的文件
 
 文件内容，如下表所示：
 
@@ -46,7 +46,7 @@
 
 <<<@/public/assets/jobs/excelreader.json
 
-将输出内容存保为到 `job/excel2stream.json` 文件中，执行采集命令：
+将上述内容保存为 `job/excel2stream.json` 文件，执行采集命令：
 
 ```bash
 $ bin/addax.sh job/excel2stream.json
@@ -75,8 +75,8 @@ Excel 文件是否包含头，如果包含，则跳过
 
 ### skipRows
 
-指定要跳过的行数， 默认为 0，表示不跳过。这里要注意的是，假定 设置了 `header` 为 true，同时设置 `skipRows` 为 2。则表示前三行都跳过。
-如果 `header` 为 false， 则表示跳过前两行。
+指定要跳过的行数，默认为 0，表示不跳过。这里要注意的是，假定设置了 `header` 为 true，同时设置 `skipRows` 为 2。则表示前三行都跳过。
+如果 `header` 为 false，则表示跳过前两行。
 
 ### sheetIndex / sheetName
 
@@ -104,7 +104,7 @@ Excel 读取功能的实现依赖于 [Apache POI](https://poi.apache.org/) 项�
 目前对于数值类型做了简单区分
 
 1. 使用库工具类探测是否为日期类型，如果是，则判断为日期类型
-2. 将数值转换为长整形，并和原值比较，如果大小相等，则判断为长整型(Long)
+2. 将数值转换为长整型，并与原值比较，如果大小相等，则判断为长整型(Long)
 3. 否则判断为浮点型（Double）
 
 ## 内存占用

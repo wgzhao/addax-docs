@@ -87,9 +87,13 @@ Can't open a connection to same database file with a different configuration tha
 
 DuckDB 的 `HUGEINT`/`UHUGEINT` 是 128 位整数，`DECIMAL` 最高支持 38 位有效数字，这些值用 double 承载会丢失精度。本插件把它们按**字符串**读取，可以无损传递；如果要写回数值列，写入插件会再解析回数值类型。
 
-### 关于 TIME 的文本输出
+### 关于 1582-10-05 ~ 1582-10-14 历史日期的驱动限制
 
-把 `TIME` 列写成文本时，显示值与库里的值可能相差若干小时。这是因为文本转换使用 `ColumnCast` 中可配置的 `common.column.timeZone`（默认 `GMT+8`），与读取时使用的 JVM 时区无关——其它 RDBMS 读取插件也是同样的行为。需要在文本输出中看到库里的原始值时，把作业的时区和该配置对齐即可。
+::: note
+`DATE` 与 `TIME` 作为无时区民事类型直接输出，不再受 `common.column.timeZone` 与 JVM 时区差异影响。
+
+但当前使用的 `duckdb_jdbc` 驱动在通过 `getObject(LocalDate.class)` 读取格里高利历切换空洞区间（`1582-10-05` 至 `1582-10-14`）的 `DATE` 值时会发生偏移（例如库中存储的 `1582-10-10` 会被驱动返回为 `1582-10-20`）。该问题属于 DuckDB JDBC 驱动自身行为，非切换空洞内的历史日期（如 `1500-02-28`、`0001-01-01`）不受影响；待上游驱动修复后升级依赖即可解决。
+:::
 
 ## 平台支持
 

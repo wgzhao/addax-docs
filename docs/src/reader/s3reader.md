@@ -58,7 +58,7 @@ S3 Reader 插件用于读取 Amazon AWS S3 存储上的数据。在实现上，�
 
 ### pathStyleAccessEnabled
 
-是否启用路径访问模式,如果启用，则访问 bucket 的路径为 `example.com/bucket-name`,否则为 `bucket-name.example.com` ，详细情况可以参观
+是否启用路径访问模式,如果启用，则访问 bucket 的路径为 `example.com/bucket-name`,否则为 `bucket-name.example.com`，详细情况可以参考
 [path vs virtual access](https://min.io/docs/minio/linux/administration/object-management.html#minio-object-management-path-virtual-access)
 
 ## 类型转换

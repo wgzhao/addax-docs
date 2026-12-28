@@ -1,6 +1,6 @@
 # SQLServer Reader
 
-SqlServerReader 插件用于从从 SQLServer 读取数据。
+SqlServerReader 插件用于从 SQL Server 读取数据。
 
 ## 配置样例
 

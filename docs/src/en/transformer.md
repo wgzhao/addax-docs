@@ -94,8 +94,8 @@ The positional form is still accepted, but it is deprecated. Addax logs a warnin
 
 **Examples:**
 
-- `dx_replace(1, "2", "4", "****")`: If `column 1`'s value is `addaxTest`, it is transformed to `da****est`.
-- `dx_replace(1, "5", "10", "****")`: If `column 1`'s value is `addaxTest`, it is transformed to `data****`.
+- `dx_replace(1, "2", "4", "****")`: If `column 1`'s value is `addaxTest`, it is transformed to `ad****est`.
+- `dx_replace(1, "5", "10", "****")`: If `column 1`'s value is `addaxTest`, it is transformed to `addax****`.
 
 ### dx_filter
 

@@ -95,8 +95,8 @@ bin/addax.sh -p "-DjobName=test" job/job.json
 如果不指定，则 `Addax` 程序内部会生成 `jobName` 值，但生成的逻辑是假定你的采集任务是写数据到 Hadoop HDFS 文件系统上。
 具体逻辑如下：
 
-1. json 文件是否 `writer` 插件是否有 `writer.parameters.path` 值，如果没有，则设定值为 `jobName`，否则
-2. 取 `writer.parameters.path` 值，按 `/` 分割后取第2，3列用点(.)拼接而成，其含义是为库名及表名
+1. 检查 JSON 文件中 `writer` 插件是否存在 `writer.parameter.path` 值，如果没有，则设定值为 `jobName`，否则
+2. 取 `writer.parameter.path` 值，按 `/` 分割后取第 2、3 列并用点（`.`）拼接而成，其含义为库名及表名
 
 假定你的 json 任务文件配置如下：
 

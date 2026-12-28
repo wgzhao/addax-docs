@@ -41,11 +41,15 @@ $ bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic test-1
 | :--------- | :------: | -------- | ------ | ------------------------------------------------------------- |
 | brokerList |    是    | string   | 无     | 连接 kafka 服务的 broker 配置，多个 broker之间用逗号(`,`)分隔 |
 | topic      |    是    | string   | 无     | 要写入的 topic                                                |
-| batchSize  |    否    | int      | 1204   | 设置 Kafka 的 `batch.size` 参数                               |
+| batchSize  |    否    | int      | 1024   | 设置 Kafka 的 `batch.size` 参数                               |
 | column     |    是    | list     | 无     | 所配置的表中需要同步的列名集合，不允许为 `*`                  |
 | properties |    否    | map      | 无     | 需要设置的其他 kafka 连接参数                                 |
 
 ## 限制
 
-1. 仅支持 Kafka `1.0` 及以上版本，低于该版本的无法确定是否能写入
+::: warning 协议与版本兼容性变更
+自 Addax `6.5.1` 之后的版本起，内置 `kafka-clients` 已升级至 `4.2.2`（修复 CVE-2026-111108 / CVE-2026-111115）。受 Apache Kafka 4.x 协议清理（KIP-896，移除 `Produce` v0–v2 等旧版线协议及旧消息格式 v0/v1）影响，**最低要求 Kafka Broker `2.1` 及以上版本**，不再支持 Kafka `0.10` / `0.11` / `1.x` / `2.0` 集群；如需连接更早版本集群，请继续使用 Addax `6.5.1` 及以下版本。
+:::
+
+1. 仅支持 Kafka `2.1` 及以上版本（Addax `6.5.1` 及更早版本内置 `kafka-clients 3.x`，可支持更低协议版本）
 2. 当前不支持启用了 `kerberos` 认证的 kafka 服务

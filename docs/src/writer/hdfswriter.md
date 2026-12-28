@@ -1,6 +1,6 @@
 # HDFS Writer
 
-HDFS Writer 提供向 HDFS 文件系统指定路径中写入 `TextFile` ， `ORCFile` , `Parquet` 等格式文件的能力， 文件内容可与 hive 中表关联。
+HDFS Writer 提供向 HDFS 文件系统指定路径中写入 `TextFile`，`ORCFile` , `Parquet` 等格式文件的能力，文件内容可与 hive 中表关联。
 
 ## 配置样例
 
@@ -10,7 +10,7 @@ HDFS Writer 提供向 HDFS 文件系统指定路径中写入 `TextFile` ， `ORC
 
 | 配置项                 | 是否必须 | 数据类型    | 默认值  | 说明                                                                                         |
 | :--------------------- | :------: | ----------- | ------- | -------------------------------------------------------------------------------------------- |
-| path                   |    是    | string      | 无      | 要读取的文件路径                                                                             |
+| path                   |    是    | string      | 无      | 要写入的文件路径                                                                             |
 | defaultFS              |    是    | string      | 无      | 详述见下                                                                                     |
 | fileType               |    是    | string      | 无      | 文件的类型，详述见下                                                                         |
 | fileName               |    是    | string      | 无      | 要写入的文件名，用于当作前缀                                                                 |
@@ -24,7 +24,7 @@ HDFS Writer 提供向 HDFS 文件系统指定路径中写入 `TextFile` ， `ORC
 | kerberosKeytabFilePath |    否    | string      | 无      | 用于 Kerberos 认证的凭证文件路径, 比如 `/your/path/addax.service.keytab`                     |
 | kerberosPrincipal      |    否    | string      | 无      | 用于 Kerberos 认证的凭证主体, 比如 `addax/node1@WGZHAO.COM`                                  |
 | compress               |    否    | string      | 无      | 文件的压缩格式，详见下文                                                                     |
-| hadoopConfig           |    否    | map         | 无      | 里可以配置与 Hadoop 相关的一些高级参数，比如HA的配置                                         |
+| hadoopConfig           |    否    | map         | 无      | 可用于配置与 Hadoop 相关的高级参数，比如HA的配置                                         |
 | preShell               |    否    | `list`      | 无      | 写入数据前执行的shell命令，比如 `hive -e "truncate table test.hello"`                        |
 | postShell              |    否    | `list`      | 无      | 写入数据后执行的shell命令，比如 `hive -e "select count(1) from test.hello"`                  |
 | ignoreError            |    否    | boolean     | false   | 是否忽略`preShell`, `postShell` 命令的错误                                                   |
@@ -35,13 +35,13 @@ HDFS Writer 提供向 HDFS 文件系统指定路径中写入 `TextFile` ， `ORC
 
 ### path
 
-存储到 Hadoop hdfs文件系统的路径信息，HdfsWriter 会根据并发配置在 `Path` 目录下写入多个文件。为与hive表关联，请填写hive表在hdfs上的存储路径。 例：Hive上设置的数据仓库的存储路径为：
+存储到 Hadoop hdfs文件系统的路径信息，HdfsWriter 会根据并发配置在 `Path` 目录下写入多个文件。为与hive表关联，请填写hive表在hdfs上的存储路径。例：Hive上设置的数据仓库的存储路径为：
 `/user/hive/warehouse/`
-，已建立数据库：`test`，表：`hello`； 则对应的存储路径为：`/user/hive/warehouse/test.db/hello` (如果建表时指定了`location` 属性，则依据该属性的路径)
+，已建立数据库：`test`，表：`hello`；则对应的存储路径为：`/user/hive/warehouse/test.db/hello` (如果建表时指定了`location` 属性，则依据该属性的路径)
 
 ### defaultFS
 
-Hadoop hdfs 文件系统 namenode 节点地址。格式：`hdfs://ip:port` ；例如：`hdfs://127.0.0.1:9000` , 如果启用了HA，则为 servicename 模式，比如 `hdfs://sandbox`
+Hadoop hdfs 文件系统 namenode 节点地址。格式：`hdfs://ip:port`；例如：`hdfs://127.0.0.1:9000` , 如果启用了HA，则为 servicename 模式，比如 `hdfs://sandbox`
 
 ### fileType
 
@@ -56,7 +56,7 @@ Hadoop hdfs 文件系统 namenode 节点地址。格式：`hdfs://ip:port` ；�
 
 ### column
 
-写入数据的字段，不支持对部分列写入。为与hive中表关联，需要指定表中所有字段名和字段类型， 其中：`name` 指定字段名，`type` 指定字段类型。
+写入数据的字段，不支持对部分列写入。为与hive中表关联，需要指定表中所有字段名和字段类型，其中：`name` 指定字段名，`type` 指定字段类型。
 
 用户可以指定 `column` 字段信息，配置如下：
 
@@ -99,7 +99,7 @@ Hadoop hdfs 文件系统 namenode 节点地址。格式：`hdfs://ip:port` ；�
 
 当 `writeMode` 为 `overwrite` 模式时，当前要删除的文件或文件夹是否进入回收站，默认为进回收站，仅当配置为 `true` 时为直接删除。
 
-该功能的实现方式为获取 Hadoop HDFS 的 `fs.trash.interval` 参数，如果该参数没有设置，或设置为0时，会在删除时，设置该参数为 10080 ，表示 7 天。
+该功能的实现方式为获取 Hadoop HDFS 的 `fs.trash.interval` 参数，如果该参数没有设置，或设置为0时，会在删除时，设置该参数为 10080，表示 7 天。
 
 这样，进入回收站的文件会保留7天。
 
@@ -115,7 +115,7 @@ Hadoop hdfs 文件系统 namenode 节点地址。格式：`hdfs://ip:port` ；�
 
 ### hadoopConfig
 
-`hadoopConfig` 里可以配置与 Hadoop 相关的一些高级参数，比如HA的配置
+`hadoopConfig` 可用于配置与 Hadoop 相关的高级参数，比如HA的配置
 
 ```json
 {
@@ -129,11 +129,11 @@ Hadoop hdfs 文件系统 namenode 节点地址。格式：`hdfs://ip:port` ；�
 }
 ```
 
-这里的 `cluster` 表示 HDFS 配置成HA时的名字，也是 `defaultFS` 配置项中的名字 如果实际环境中的名字不是 `cluster` ，则上述配置中所有写有 `cluster` 都需要替换
+这里的 `cluster` 表示 HDFS 配置成HA时的名字，也是 `defaultFS` 配置项中的名字 如果实际环境中的名字不是 `cluster`，则上述配置中所有写有 `cluster` 的地方都需要替换。
 
 ### preShell 与 postShell
 
-引入 `preShell` 与 `postShell` 的目的是为了在写入数据前后执行一些额外的操作，比如在写入数据前清空表，写入数据后查询表的行数等。一个典型的生产环境场景时，采集的数据按日分区保存在 HDFS
+引入 `preShell` 与 `postShell` 的目的是为了在写入数据前后执行一些额外的操作，比如在写入数据前清空表，写入数据后查询表的行数等。一个典型的生产环境场景是，采集的数据按日分区保存在 HDFS
 上，
 采集之前需要创建分区，这样就可以通过配置 `preShell` 来实现，比如：
 
@@ -156,14 +156,14 @@ hive -e "alter table test.hello add partition(dt='${logdate}')"
 }
 ```
 
-如果配置了 `hdfsSitePath` , 则插件会从该文件中获得访问 HDFS 文件系统必要的配置，从而在大部分情况下不在需要配置 `hadoopConfig`，减少配置量。
+如果配置了 `hdfsSitePath` , 则插件会从该文件中获得访问 HDFS 文件系统必要的配置，从而在大部分情况下不再需要配置 `hadoopConfig`，减少配置量。
 
 对于把 Addax 部署在 Hadoop 集群上的场景，推荐使用这种方式。
 
 ## bloom filter
 
 `bloomColumns` 和 `bloomFpp` 这两个参数是 `6.0.10` 引入的，只有当 `fileType` 是 `orc` 时才生效, 用于在写入 ORC 文件时创建 bloom filter，提升查询性能。
-`bloomColumns` 用于指定需要创建 bloom filter 的列名列表， `bloomFpp` 用于指定 bloom filter 的误判率，默认为 0.05。
+`bloomColumns` 用于指定需要创建 bloom filter 的列名列表，`bloomFpp` 用于指定 bloom filter 的误判率，默认为 0.05。
 比如:
 
 ```json

@@ -1,6 +1,6 @@
 # Greenplum Writer
 
-Greenplum Writer 插件使用 `COPY FROM` 语法 将数据写入 [Greenplum](https://greenplum.org) 数据库。
+Greenplum Writer 插件使用 `COPY FROM` 语法将数据写入 [Greenplum](https://greenplum.org) 数据库。
 
 ## 示例
 

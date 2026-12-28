@@ -2,7 +2,7 @@
 
 DatabendReader 插件实现了从 [Databend](https://databend.rs) 读取数据
 
-注意，databender 有兼容 MySQL 客户端的协议实现，因此你可以直接使用 [MySQL Reader](mysqlreader) 来读取 Databend 数据。
+注意，Databend 有兼容 MySQL 客户端的协议实现，因此你可以直接使用 [MySQL Reader](mysqlreader) 来读取 Databend 数据。
 
 ## 示例
 
@@ -29,7 +29,7 @@ docker run  -tid  --rm  -p 8000:8000 \
 
 并填充必要的数据
 
-下面的配置是读取该表到终端的作业:
+下面的配置是读取该表到终端的作业：
 
 <<<@/public/assets/jobs/databend2stream.json
 

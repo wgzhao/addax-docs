@@ -1,6 +1,6 @@
 # Paimon Writer
 
-Paimon Writer 提供向 已有的paimon表写入数据的能力。
+Paimon Writer 提供向已有的 Paimon 表写入数据的能力。
 
 ## 配置样例
 
@@ -15,7 +15,7 @@ Paimon Writer 提供向 已有的paimon表写入数据的能力。
 | writeMode       |    是    | string   | 无     | 写入模式，详述见下                                                    |
 | column          |    否    | array    | 无     | 按名映射读取端的列到表的列，顺序与 reader 的 column 一致，详述见下    |
 | writeBufferSize |    否    | string   | 64 mb  | 单个 task 允许缓冲的数据量（Paimon 的 `write-buffer-size`），详述见下 |
-| paimonConfig    |    是    | json     | {}     | 里可以配置与 Paimon catalog和Hadoop 相关的一些高级参数，比如HA的配置  |
+| paimonConfig    |    是    | json     | {}     | 可用于配置与 Paimon Catalog 和 Hadoop 相关的高级参数，比如HA的配置  |
 
 ### writeMode
 
@@ -57,7 +57,7 @@ Paimon Writer 提供向 已有的paimon表写入数据的能力。
 
 ### paimonConfig
 
-`paimonConfig` 里可以配置与 Paimon catalog和Hadoop 相关的一些高级参数，比如HA的配置
+`paimonConfig` 可用于配置与 Paimon Catalog 和 Hadoop 相关的高级参数，比如HA的配置
 
 本地目录创建paimon表
 

@@ -1,6 +1,6 @@
 # Iceberg Writer
 
-Iceberg Writer 提供向 已有的iceberg表写入数据的能力。
+Iceberg Writer 提供向已有的 Iceberg 表写入数据的能力。
 
 ## 配置样例
 
@@ -16,7 +16,7 @@ Iceberg Writer 提供向 已有的iceberg表写入数据的能力。
 | catalogType  |    是    | string   | 无     | catalog类型, 目前支持 hive,hadoop                                     |
 | warehouse    |    是    | string   | 无     | 仓库地址                                                              |
 | writeMode    |    是    | string   | 无     | 写入模式，详述见下                                                    |
-| hadoopConfig |    否    | json     | {}     | 里可以配置与 Iceberg catalog和Hadoop 相关的一些高级参数，比如HA的配置 |
+| hadoopConfig |    否    | json     | {}     | 可用于配置与 Iceberg Catalog 和 Hadoop 相关的高级参数，比如HA的配置 |
 
 ### writeMode
 
@@ -27,7 +27,7 @@ Iceberg Writer 提供向 已有的iceberg表写入数据的能力。
 
 ### hadoopConfig
 
-`hadoopConfig` 里可以配置与 Iceberg catalog和Hadoop 相关的一些高级参数，比如HA的配置
+`hadoopConfig` 可用于配置与 Iceberg Catalog 和 Hadoop 相关的高级参数，比如HA的配置
 
 该配置项可以不填，此时使用 classpath 上的 hadoop 配置（即 `core-site.xml` 等的默认值）。
 

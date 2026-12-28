@@ -136,3 +136,7 @@ A build from source needs no manual step: the build picks the jar for the host O
 The appender binds by the **DuckDB type of the target column**: an integer column reads `asLong()`, a floating point column `asDouble()`, a DECIMAL column `asBigDecimal()` and a text column `asString()`. A DECIMAL target therefore lands exactly whatever the source is, text or numeric.
 
 `LIST`, `STRUCT`, `MAP`, `UNION` and other nested types, as well as `GEOMETRY`, cannot be a write target yet; the plugin fails on them.
+
+::: note Driver limitation on historical dates (1582-10-05 to 1582-10-14)
+Addax passes timezone-free `LocalDate` / `LocalDateTime` values directly to DuckDB, but the current `duckdb_jdbc` driver shifts `TIMESTAMP` values in the Gregorian cutover gap (`1582-10-05` through `1582-10-14`) by 10 days on both `Appender#append(LocalDateTime)` and `PreparedStatement#setObject(LocalDateTime)` (for example, `1582-10-10 12:30:45` is stored as `1582-10-20 12:30:45`). `DATE` writes and non-gap pre-1582 dates (`1500-02-28`, `0001-01-01`) are unaffected. This is an upstream driver limitation and will be resolved when a fixed `duckdb_jdbc` release is adopted.
+:::
