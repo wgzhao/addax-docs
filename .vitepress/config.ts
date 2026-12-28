@@ -112,6 +112,7 @@ const enSidebar = [
   { text: 'Getting Started', items: [
     { text: 'Introduction', link: '/en/introduction' },
     { text: 'Quick Start', link: '/en/quick-start' },
+    { text: 'Migrating from Java', link: '/en/migration' },
   ]},
   { text: 'Core Guides', items: [
     { text: 'Job Configuration', link: '/en/job-setup' },
@@ -146,6 +147,7 @@ const zhSidebar = [
   { text: '入门', items: [
     { text: '简介', link: '/introduction' },
     { text: '快速开始', link: '/quick-start' },
+    { text: '从 Java 版迁移', link: '/migration' },
   ]},
   { text: '核心配置', items: [
     { text: '作业配置', link: '/job-setup' },
