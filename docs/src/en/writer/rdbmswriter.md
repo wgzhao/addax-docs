@@ -70,11 +70,10 @@ The tree shows the hierarchy only; required, data type and default values are li
 | username           |   Yes    | string    | None          | Username of the data source                                                                                                                                                                                               |
 | password           |    No    | string    | None          | Password for the specified username of the data source                                                                                                                                                                    |
 | column             |   Yes    | list      | None          | Collection of column names to be synchronized in the configured table, detailed description below                                                                                                                         |
-| preSql             |    No    | list      | None          | SQL statement executed first before the data synchronization task; currently only one SQL statement is allowed, for example to clear old data; `@table` can be used to refer to the table involved                           |
-| postSql            |    No    | list      | None          | SQL statement executed after the data synchronization task; currently only one SQL statement is allowed, for example to add a timestamp                                                                                    |
+| preSql             |    No    | list      | None          | SQL statements executed in order before resolving target table columns and writing data (supports DDL such as `CREATE TABLE` as well as cleanup statements); `@table` refers to the target table, see below                  |
+| postSql            |    No    | list      | None          | SQL statements executed in order after the data synchronization task completes; `@table` can be used to refer to the target table                                                                                            |
 | batchSize          |    No    | int       | 1024          | Number of records written between the plugin and the database server per batch. Increasing it may cause Addax OOM or cause the target database transaction commit to fail and hang                                               |
 | session            |    No    | list      | None          | Modifies session settings for local connections, see below for details                                                                                                                                                     |
-| ddl                |    No    | string    | None          | DDL statement to create the target table; when the target table does not exist these DDL statements are executed to create it, and `@table` can be used to refer to the table involved                                      |
 
 The generic RDBMS Writer only supports `insert`; `writeMode` is ignored even when configured. Use the database-specific Writer when you need `update` or `replace`.
 
@@ -139,14 +138,17 @@ Description: Sets the session information when connecting to the database. For e
 }
 ```
 
-### ddl
+### preSql (Replaces Legacy `ddl`)
 
-Used to execute statements before acquiring the target table, mainly for scenarios where the target table does not exist, for example:
+The Go engine's RDBMS Writer **no longer supports** the legacy Java `ddl` option (if configured, it is ignored).
+
+Because `preSql` runs sequentially during `Prepare` before target table columns are resolved and supports the `@table` placeholder, put any table creation, recreation, or cleanup DDL/DML statements directly in `preSql`, for example:
 
 ```json
 {
-  "ddl": "CREATE TABLE IF NOT EXISTS @table (id INT PRIMARY KEY, name VARCHAR(100), age INT);"
+  "preSql": [
+    "CREATE TABLE IF NOT EXISTS @table (id INT PRIMARY KEY, name VARCHAR(100), age INT)",
+    "TRUNCATE TABLE @table"
+  ]
 }
 ```
-
-In this way, the target table can be created before writing table data. If the target table already exists, the statement is not executed.

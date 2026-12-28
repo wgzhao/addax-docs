@@ -14,8 +14,7 @@ parameter
 ├─ preSql
 ├─ postSql
 ├─ batchSize
-├─ session
-└─ ddl
+└─ session
 ```
 
 <!-- #endregion base -->
@@ -32,8 +31,7 @@ parameter
 ├─ preSql
 ├─ postSql
 ├─ batchSize
-├─ session
-└─ ddl
+└─ session
 ```
 
 <!-- #endregion base-no-credentials -->

@@ -70,11 +70,10 @@ RDBMS Writer 插件支持向传统 RDBMS 写入数据。这是一个通用关系
 | username           |    是    | string   | 无     | 数据源的用户名                                                                                                                                |
 | password           |    否    | string   | 无     | 数据源指定用户名的密码                                                                                                                        |
 | column             |    是    | list     | 无     | 所配置的表中需要同步的列名集合，详细描述见后                                                                                                  |
-| preSql             |    否    | list     | 无     | 执行数据同步任务之前率先执行的 SQL 语句，目前只允许执行一条 SQL 语句，例如清除旧数据，涉及到的表可用 `@table` 表示                            |
-| postSql            |    否    | list     | 无     | 执行数据同步任务之后执行的 SQL 语句，目前只允许执行一条 SQL 语句，例如加上某一个时间戳                                                        |
+| preSql             |    否    | list     | 无     | 在探测目标表结构及写入数据之前依次执行的 SQL 语句列表（支持建表等 DDL 语句和清表语句），涉及到的表可用 `@table` 表示，详见下文                |
+| postSql            |    否    | list     | 无     | 执行数据同步任务之后依次执行的 SQL 语句列表，涉及到的表可用 `@table` 表示                                                                     |
 | batchSize          |    否    | int      | 1024   | 定义了插件和数据库服务器端每次批量数据写入条数，调高该值可能导致 Addax 出现 OOM 或者目标数据库事务提交失败导致挂起                            |
 | session            |    否    | list     | 无     | 针对本地连接，修改会话配置，详见下文                                                                                                          |
-| ddl                |    否    | string   | 无     | 目标端建表 DDL 语句，当目标表不存在时会执行这些 DDL 语句创建表，涉及到的表可用 `@table` 表示                                                  |
 
 通用 RDBMS Writer 只支持 `insert` 写入方式；即使配置了 `writeMode` 也会被忽略。需要 `update` 或 `replace` 时，请使用对应数据库的专用 Writer。
 
@@ -139,14 +138,17 @@ RDBMS Writer 插件支持向传统 RDBMS 写入数据。这是一个通用关系
 }
 ```
 
-### ddl
+### preSql（替代原 `ddl` 配置）
 
-用于在写入目标表之前执行的语句，主要是考虑那些目标表不存在的场景，比如：
+Go 引擎的 RDBMS Writer **不再提供**旧版 Java 中的独立 `ddl` 配置项（配置后会被忽略）。
+
+`preSql` 会在 `Prepare` 阶段、探测目标表列信息之前按顺序执行，并支持 `@table` 占位符，因此可以直接在 `preSql` 中编写建表、删表重建或清理旧数据等 DDL / DML 语句，例如：
 
 ```json
 {
-  "ddl": "CREATE TABLE IF NOT EXISTS @table (id INT PRIMARY KEY, name VARCHAR(100), age INT);"
+  "preSql": [
+    "CREATE TABLE IF NOT EXISTS @table (id INT PRIMARY KEY, name VARCHAR(100), age INT)",
+    "TRUNCATE TABLE @table"
+  ]
 }
 ```
-
-这样，就可以在写入表数据之前，先创建目标表。如果目标表已经存在，则不会执行该语句。
