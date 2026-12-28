@@ -54,6 +54,7 @@ The output looks like:
 | socketTimeout            |    no    | int    | 600000  | Response timeout in milliseconds; must cover the time a full sized batch takes to load |
 | connectionRequestTimeout |    no    | int    | 5000    | Timeout for leasing a connection from the pool, in milliseconds                        |
 | hostCooldownMs           |    no    | int    | 30000   | How long a `loadUrl` is skipped after a failed load, in milliseconds                   |
+| maxRetries               |    no    | int    | 3       | How many times a failed batch is sent again, must not be negative; `0` sends every batch exactly once, see [maxRetries](#maxretries) |
 | loadProps                |    no    | map    | `csv`   | Stream Load request parameters, see the [StreamLoad page][2]                           |
 | preSql                   |    no    | list   |         | SQL statements to execute before writing data into the target table                    |
 | postSql                  |    no    | list   |         | SQL statements to execute after all data has been written                              |
@@ -74,6 +75,16 @@ Setting it to `["*"]` makes the plugin read the column list from the Doris table
 ## loadProps
 
 Stream Load request parameters, see [Stream load - Apache Doris](https://doris.apache.org/docs/data-operate/import/import-way/stream-load-manual) for the full list. This is also where the import format (`format`) is selected: `csv` is the default, `json` is supported as well.
+
+## maxRetries
+
+How many times a batch is sent again after a failed load. The default of 3 means a batch is sent at most 4 times; with `0` every batch is sent exactly once, for example when an external scheduler decides whether to rerun the job. The writer waits 1 second before the first retry, 2 before the second and so on, up to 10 seconds. With several `loadUrl` entries a retry may go to another FE node.
+
+When a batch still fails after the last retry, the task fails and the batches that have not been sent yet are no longer loaded. Batches that were loaded before the failure are not rolled back.
+
+::: tip Ignored before 6.5.1
+Versions before 6.5.1 always retry 3 times, whatever the configured value. Use 6.5.1 or later to change the number of retries.
+:::
 
 ## Type Conversion
 
