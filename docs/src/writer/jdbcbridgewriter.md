@@ -28,7 +28,7 @@
 
 | 参数 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `bridgeEndpoint` | 否 | `http://127.0.0.1:17654` | Bridge 地址（支持 `http://` 与 `unix://`） |
+| `bridgeEndpoint` | 否 | `http://127.0.0.1:17654` | Bridge 地址（`http://host:port`） |
 | `autoStartBridge` | 否 | `true` | 本地端点不可达时是否自动拉起共享守护进程 |
 | `bridgeDriversDir` | 否 | `bridge/jdbc-bridge/drivers` | 厂商 JDBC JAR 目录 |
 | `driverClass` | 否 | 自动 SPI 发现 | 显式 JDBC 驱动类名（推荐填写 `com.example.jdbc.Driver`） |
