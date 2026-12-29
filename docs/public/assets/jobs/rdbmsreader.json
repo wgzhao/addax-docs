@@ -1,9 +1,9 @@
 {
   "job": {
     "setting": {
-      "speed": {
-        "byte": 1048576,
-        "channel": 1
+      "parallelism": 1,
+      "rateLimit": {
+        "bytesPerSec": 1048576
       },
       "errorLimit": {
         "record": 0,

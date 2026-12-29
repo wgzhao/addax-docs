@@ -1,10 +1,7 @@
 {
   "job": {
     "setting": {
-      "speed": {
-        "channel": 2,
-        "bytes": -1
-      }
+      "parallelism": 2
     },
     "content": {
       "reader": {},

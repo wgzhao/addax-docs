@@ -23,9 +23,7 @@
       }
     ],
     "setting": {
-      "speed": {
-        "channel": 1
-      }
+      "parallelism": 1
     }
   }
 }

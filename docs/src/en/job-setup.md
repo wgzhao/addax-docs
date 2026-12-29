@@ -20,10 +20,10 @@ CLI Flags  >  Job File  >  conf/core.json  >  Built-in Defaults
 {
   "job": {
     "setting": {
-      "speed": {
-        "channel": 4,        // Worker concurrency (default: 1)
-        "byte": 10485760,    // Optional byte/s rate limit (<= 0 disables)
-        "record": 50000      // Optional record/s rate limit (<= 0 disables)
+      "parallelism": 4,          // Worker concurrency (default: 1)
+      "rateLimit": {
+        "bytesPerSec": 10485760, // Optional byte/s rate limit (<= 0 disables)
+        "rowsPerSec": 50000      // Optional record/s rate limit (<= 0 disables)
       },
       "errorLimit": {
         "record": 0,         // Max dirty records allowed (default: 0, Fail-Fast)

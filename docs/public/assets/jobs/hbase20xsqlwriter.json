@@ -44,10 +44,7 @@
       }
     },
     "setting": {
-      "speed": {
-        "channel": 5,
-        "bytes": -1
-      }
+      "parallelism": 5
     }
   }
 }

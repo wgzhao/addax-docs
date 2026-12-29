@@ -28,10 +28,7 @@
       }
     },
     "setting": {
-      "speed": {
-        "bytes": -1,
-        "channel": 1
-      }
+      "parallelism": 1
     }
   }
 }

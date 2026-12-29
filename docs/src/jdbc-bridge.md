@@ -92,7 +92,7 @@ curl http://127.0.0.1:17654/health
 ```json
 {
   "job": {
-    "setting": { "speed": { "channel": 4 } },
+    "setting": { "parallelism": 4 },
     "content": {
       "reader": {
         "name": "dmreader",

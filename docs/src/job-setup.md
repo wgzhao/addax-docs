@@ -22,10 +22,10 @@ CLI 参数  >  Job 文件  >  conf/core.json  >  内置默认值
 {
   "job": {
     "setting": {
-      "speed": {
-        "channel": 4,        // 并发协程数（默认 1）
-        "byte": 10485760,    // 可选：字节限速（字节/秒），<= 0 不限速
-        "record": 50000      // 可选：记录限速（行/秒），<= 0 不限速
+      "parallelism": 4,          // 并发协程数（默认 1）
+      "rateLimit": {
+        "bytesPerSec": 10485760, // 可选：字节限速（字节/秒），<= 0 不限速
+        "rowsPerSec": 50000      // 可选：记录限速（行/秒），<= 0 不限速
       },
       "errorLimit": {
         "record": 0,         // 可选：最大允许错误行数，默认 0（Fail-Fast）
