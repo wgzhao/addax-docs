@@ -4,7 +4,7 @@ import DefaultTheme from "vitepress/theme";
 import { useData } from "vitepress";
 import { createMermaidRenderer } from "vitepress-mermaid-renderer";
 import LandingPage from "./components/LandingPage.vue";
-import VersionSwitcher from "@viteplus/versions/components/version-switcher.component.vue";
+import VersionSwitcher from "./components/VersionSwitcher.vue";
 import "./custom.css";
 
 export default {
