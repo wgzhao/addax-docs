@@ -44,6 +44,10 @@ addax [flags] <job.(json|jsonc|yaml|yml)>
 | `--state-dir <dir>` | 空（禁用） | 分片状态持久化目录 |
 | `--resume` | `false` | 从已有状态文件恢复执行，跳过已完成分片；已提交作业幂等跳过 |
 
+::: warning 注意
+作业未完成 `CommitJob()` 前执行 `--resume` 仍会调用 `writer.Prepare()` 并重新执行 `preSql`。对于 RDBMS 目标端，请勿将 `--resume` 与 `TRUNCATE TABLE @table` 或大范围 `DELETE` 等破坏性 `preSql` 混用；建议改用幂等 `writeMode`（`replace` / `update` / `upsert`）或去掉 `--resume` 全量重跑。详见 [作业配置 — 断点续传配置](job-setup#_5-断点续传配置)。
+:::
+
 ### 日志与诊断
 
 | 参数 | 默认值 | 说明 |
