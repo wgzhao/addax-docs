@@ -8,6 +8,10 @@ addax [flags] <job.(json|jsonc|yaml|yml)>
 
 Flags may appear before or after the job file path.
 
+::: tip Single `-` vs. double `--` prefix
+Addax Go parses CLI flags with Go's standard library `flag` package, so every long option accepts both `--` and `-` prefixes (for example, `--parallelism 4` and `-parallelism 4` are equivalent). Running `addax -h` prints flags with a single `-` prefix by default per Go's `flag` package convention; both forms work identically.
+:::
+
 ---
 
 ## Flags
