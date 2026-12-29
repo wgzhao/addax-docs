@@ -8,6 +8,10 @@ addax [flags] <job.(json|jsonc|yaml|yml)>
 
 所有 Flag 既可以放在作业文件路径之前，也可以放在作业文件路径之后。
 
+::: tip 关于单横线 `-` 与双横线 `--`
+Addax Go 引擎使用 Go 标准库 `flag` 解析参数，所有长参数同时支持 `--` 和 `-` 前缀（例如 `--parallelism 4` 与 `-parallelism 4` 等价）。直接执行 `addax -h` 时，帮助信息按 Go 标准库默认格式统一显示为单 `-` 前缀，两种写法均可正常使用。
+:::
+
 ---
 
 ## 完整参数列表
@@ -29,7 +33,7 @@ addax [flags] <job.(json|jsonc|yaml|yml)>
 | `-p`, `--params <str>` | — | 作业变量参数，支持 `-p "-Dk1=v1 -Dk2=v2"`、`-p k=v` 及附着写法 `-p"-Dk=v"`（可重复） |
 | `-D <k=v>` | — | 定义单个作业变量，支持 `-D k=v` 与 `-Dk=v`（可重复，优先级高于 `-p`） |
 | `--core-config <path>` | 自动发现 | 显式指定 `conf/core.json` 路径 |
-| `--channel <n>` | 作业配置 | 覆盖并发通道数（`> 0` 时生效） |
+| `--parallelism <n>` | 作业配置 | 覆盖作业并发度（`> 0` 时生效） |
 | `--batch-size <n>` | `4096` | 每个列式 `Batch` 包含的最大行数 |
 | `--max-memory <MB>` | `64` | `BoundedPool` 有界内存上限（MB），覆盖 `conf/core.json` 中的 `byteCapacity` |
 | `--speed-byte <n>` | 作业配置 | 覆盖字节/秒限速（`> 0` 时生效） |
@@ -69,7 +73,7 @@ addax --check job/orders.json -D biz_date=2026-12-26
 addax --dry-run job/orders.json -D biz_date=2026-12-26
 
 # 8 并发 + 128 MB 内存上限 + 50 MB/s 限速执行
-addax job/orders.json --channel 8 --max-memory 128 --speed-byte 52428800
+addax job/orders.json --parallelism 8 --max-memory 128 --speed-byte 52428800
 
 # 开启 DEBUG 日志排查分片与 Schema 问题
 addax job/orders.json -L debug

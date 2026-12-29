@@ -8,6 +8,10 @@ addax [flags] <job.(json|jsonc|yaml|yml)>
 
 Flags may appear before or after the job file path.
 
+::: tip Single `-` vs. double `--` prefix
+Addax Go parses CLI flags with Go's standard library `flag` package, so every long option accepts both `--` and `-` prefixes (for example, `--parallelism 4` and `-parallelism 4` are equivalent). Running `addax -h` prints flags with a single `-` prefix by default per Go's `flag` package convention; both forms work identically.
+:::
+
 ---
 
 ## Flags
@@ -29,7 +33,7 @@ Flags may appear before or after the job file path.
 | `-p`, `--params <str>` | — | Job variables: `-p "-Dk1=v1 -Dk2=v2"`, `-p k=v`, or attached `-p"-Dk=v"` |
 | `-D <k=v>` | — | Define a single variable (`-D k=v` or `-Dk=v`, repeatable, overrides `-p`) |
 | `--core-config <path>` | Auto-discovered | Explicit path to `conf/core.json` |
-| `--channel <n>` | From config | Override worker concurrency when `> 0` |
+| `--parallelism <n>` | From config | Override job parallelism when `> 0` |
 | `--batch-size <n>` | `4096` | Rows per columnar `Batch` |
 | `--max-memory <MB>` | `64` | `BoundedPool` memory cap in MB |
 | `--speed-byte <n>` | From config | Override byte/s rate limit when `> 0` |

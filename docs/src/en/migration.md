@@ -50,7 +50,7 @@ Addax Go (`next`) no longer supports Java Addax's deeply nested `core.json` layo
 
 ## 2. Concurrency and rate limits are decoupled
 
-- Concurrency precedence is now: `CLI -channel > job.setting.speed.channel > core.json parallelism > 1`.
+- Concurrency precedence is now: `CLI --parallelism > job.setting.parallelism > core.json parallelism > 1`.
 - `job.setting.speed.byte` / `job.setting.speed.record` and `core.json` `rateLimit` only throttle throughput via token buckets; they **never implicitly alter or override concurrency**.
 
 ## 3. RDBMS splitting: `splitMode: "sample"` removed

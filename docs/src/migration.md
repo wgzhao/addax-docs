@@ -103,7 +103,7 @@ Go 版本（`next`）不再兼容 Java 版的深层嵌套 `core.json` 结构，�
 
 ### 生效规则
 
-1. **最终并发度** = `CLI -channel` > `job.setting.parallelism` > `core.json` 的 `parallelism` > `1`
+1. **最终并发度** = `CLI --parallelism` > `job.setting.parallelism` > `core.json` 的 `parallelism` > `1`
    （`core.json` 与 `job.setting` 中的 `parallelism` 是同一个概念，只是“全局默认” vs “单任务覆盖”。）
 2. **单表分片数** =
    - 配了 `splitCount > 0` → 直接使用 `splitCount`（不再乘以并发度）
