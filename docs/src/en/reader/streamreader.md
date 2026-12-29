@@ -115,6 +115,13 @@ Increment also supports date type (introduced in version `4.0.1`), for example:
 
 Configuration item `sliceRecordCount` specifies the number of data records to generate. If `channel` is specified, actual generated records = `sliceRecordCount * channel`
 
+::: info Go engine (`next`) splitting and `splitCount`
+- Default split count matches `parallelism` 1:1 (`conf/core.json` defaults to `parallelism = 5`, so file writers produce 5 output files by default, with no `splitsPerChannel = 4` multiplier or `1024`-row threshold).
+- Total generated rows remain `parallelism * sliceRecordCount`.
+- Use `reader.parameter.splitCount` to set an absolute split count (precedence: `splitCount > splitsPerChannel > 1`) without changing total generated rows; for example, set `"splitCount": 1` to emit a single file.
+- Split count is capped at `totalRows` to avoid empty splits.
+:::
+
 ## Built-in data rules
 
 Besides generating constants, random values and increment sequences by type, StreamReader can

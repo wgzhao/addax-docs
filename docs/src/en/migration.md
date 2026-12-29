@@ -60,6 +60,15 @@ Addax Go (`next`) no longer supports Java Addax's deeply nested `core.json` layo
 - Existing job JSON files that still set `"splitMode": "sample"` log a deprecation warning and fall back to `range` splitting instead of failing.
 - String `splitPk` keys no longer trigger sampling and fall back to a single split.
 
+## 4. `streamreader` split and output file behavior
+
+In Addax Go (`next`), `streamreader` split planning is aligned with the RDBMS-family readers:
+
+- **Default split count equals `parallelism`** (1:1), replacing the earlier `splitsPerChannel = 4` default and `1024`-row threshold fallback.
+- **Total generated rows remain `parallelism * sliceRecordCount`**. When `parallelism` is omitted, `conf/core.json` defaults to `5`, so file writers such as `txtfilewriter` emit **5 files** by default (unlike Java Addax's single-file default).
+- **New `reader.parameter.splitCount`**: sets an absolute split count (precedence: `splitCount > splitsPerChannel > 1`) without changing total generated rows. For example, set `"splitCount": 1` to emit a single file.
+- Split count is capped at `totalRows` to avoid empty splits.
+
 ::: tip Living document
 Additional migration notes (job parameters, plugin differences, etc.) will be added here as the Go engine evolves.
 :::

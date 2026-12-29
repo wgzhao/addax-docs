@@ -128,6 +128,15 @@ Go 版本（`next`）不再兼容 Java 版的深层嵌套 `core.json` 结构，�
 - 现有任务 JSON 中若仍保留 `"splitMode": "sample"`，运行时会打印 Warn 日志并自动回退到 `range` 切分，不会直接报错中断。
 - 字符串类型主键不再执行采样切分，会自动回退为单分片读取。
 
+## 5. `streamreader` 分片与输出文件行为差异
+
+在 Go 引擎（`next`）中，`streamreader` 的分片规则已与 RDBMS 系 reader 对齐：
+
+- **默认分片数等于最终并发度 `parallelism`**（1:1），不再使用早先的 `splitsPerChannel = 4` 与 `1024` 行阈值切换逻辑。
+- **默认总记录数仍为 `parallelism * sliceRecordCount`**。未在任务 JSON 中显式配置 `parallelism` 时，`conf/core.json` 默认 `parallelism = 5`，因此配合 `txtfilewriter` 等文件类 Writer 时默认会生成 **5 个文件**（而不是 Java 版默认单文件）。
+- **新增 `reader.parameter.splitCount`**：用于显式指定绝对分片数（优先级：`splitCount > splitsPerChannel > 1`），仅改变分片数与输出文件数，**不改变总记录数**。例如设置 `"splitCount": 1` 可输出单个文件。
+- 分片数上限会被裁剪为 `totalRows`，避免产生空分片。
+
 ::: tip 持续更新
 后续迁移项（如任务 JSON 参数差异、插件变更等）将在本文中持续补充。
 :::
