@@ -217,10 +217,7 @@ export default defineVersionedConfig({
     // every existing Addax docs URL and the clean-URL contract in the README.
     sources: 'src',
     archive: 'archive',
-    versionSwitcher: {
-      text: '版本',
-      includeCurrentVersion: true
-    }
+    versionSwitcher: false
   },
   title: SITE_TITLE,
   description: 'A fast, versatile, open-source ETL tool for 34+ RDBMS, OLAP, lakehouse, and NoSQL data sources',
