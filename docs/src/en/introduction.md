@@ -82,6 +82,7 @@ flowchart TD
 
 - **Dynamic work stealing**: workers claim splits from a shared channel rather than being statically bound to fixed groups, eliminating straggler skew.
 - **Split-level resume**: with `--job-id` and `--state-dir`, every committed split is atomically persisted. Re-running with `--resume` skips completed splits, and resuming an already-committed job exits cleanly without re-truncating outputs.
+- **RDBMS `preSql` & idempotency boundary**: resuming an uncommitted job still invokes `writer.Prepare()` and re-executes `preSql`, so avoid combining `--resume` with destructive `preSql` such as `TRUNCATE TABLE @table` or broad `DELETE` (use idempotent `writeMode` or re-run without `--resume`). Matching Java 6.x behavior, Addax intentionally does not synthesize automatic RDBMS idempotency primitives (range `DELETE + INSERT` or staging table `RENAME` / `EXCHANGE PARTITION`).
 
 ### 3. Strict Microsecond Temporal Semantics
 

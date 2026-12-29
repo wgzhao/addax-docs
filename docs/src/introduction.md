@@ -82,6 +82,7 @@ flowchart TD
 
 - **动态抢占，消除长尾倾斜**：不再将任务静态平均绑定给固定线程组，所有 Worker 协程从共享 `Split` 队列动态拉取，快协程自动分担更多分片。
 - **分片级幂等续传**：开启 `--job-id` 与 `--state-dir` 后，每个分片提交完成即原子持久化状态；作业因网络抖动或进程被杀中断后，追加 `--resume` 即可跳过已完成分片，对已完成作业二次 `--resume` 也能安全幂等退出。
+- **RDBMS `preSql` 与幂等边界**：作业尚未完成 `CommitJob()` 前执行 `--resume` 仍会调用 `writer.Prepare()` 并重跑 `preSql`，因此不要将 `--resume` 与 `TRUNCATE TABLE @table`、大范围 `DELETE` 等破坏性 `preSql` 混用（建议改用幂等 `writeMode` 或去掉 `--resume` 重跑）。与 Java 6.x 一致，Addax 刻意不自动合成 RDBMS 幂等原语（如范围 `DELETE + INSERT` 或临时表 `RENAME` / `EXCHANGE PARTITION`）。
 
 ### 3. 统一微秒级时间与时区语义
 

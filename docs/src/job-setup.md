@@ -167,3 +167,9 @@ addax job/orders.json --job-id ods_orders_20261226 --state-dir /var/lib/addax/st
 
 - 每个分片成功提交后，状态文件 `<state-dir>/<job-id>.state.json` 通过原子写（临时文件 + `rename`）更新。
 - 整个作业 `CommitJob()` 成功后会标记 `jobCommitted: true`；对已完成作业再次执行 `--resume` 会安全跳过，不会重复写入或清空已有数据。
+
+::: warning 注意：不要将 `--resume` 与破坏性 `preSql` 混用
+当作业尚未完成 `CommitJob()`（中断恢复）时，Addax 仍会调用 `writer.Prepare()` 并重新执行 `preSql`。如果作业配置了 `TRUNCATE TABLE @table` 或大范围 `DELETE` 等破坏性 `preSql`，执行 `--resume` 会清空此前已标记为 `COMMITTED` 的分片写入的数据。
+
+对于 RDBMS 目标端，建议不要将 `--resume` 与破坏性 `preSql` 同时使用；请改用幂等 `writeMode`（如 `replace` / `update` / `upsert`）并在续传时避免清空目标表，或在不使用 `--resume` 的情况下重新运行完整作业。此外，Addax 与 Java 6.x 行为保持一致，不会自动合成 RDBMS 幂等原语（例如按分片范围 `DELETE + INSERT` 或临时表 `RENAME` / `EXCHANGE PARTITION`）。
+:::

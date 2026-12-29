@@ -44,6 +44,10 @@ Flags may appear before or after the job file path.
 | `--state-dir <dir>` | Disabled | Directory for split-level state files |
 | `--resume` | `false` | Resume from existing checkpoint state for `--job-id` |
 
+::: warning Caveat
+When resuming an interrupted job before `CommitJob()` completes, Addax still calls `writer.Prepare()`, which re-executes `preSql`. Do not combine `--resume` with destructive RDBMS `preSql` (such as `TRUNCATE TABLE @table` or broad `DELETE`); use an idempotent `writeMode` (`replace` / `update` / `upsert`) or re-run the full job without `--resume`. See [Job Configuration — Checkpoint & Idempotent Resume](job-setup#_4-checkpoint-idempotent-resume).
+:::
+
 ### Logging
 
 | Flag | Default | Description |

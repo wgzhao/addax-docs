@@ -107,3 +107,9 @@ addax job/orders.json --job-id ods_orders_20261226 --state-dir /var/lib/addax/st
 ```
 
 Each committed split atomically updates `<state-dir>/<job-id>.state.json`. Once `CommitJob()` finishes, `jobCommitted: true` is persisted so subsequent `--resume` invocations exit cleanly without re-truncating committed outputs.
+
+::: warning Caveat: do not combine `--resume` with destructive `preSql`
+When resuming an interrupted job whose `CommitJob()` has not completed yet, Addax still calls `writer.Prepare()`, which re-executes `preSql`. If a job configures destructive `preSql` such as `TRUNCATE TABLE @table` or a broad `DELETE`, running `--resume` will wipe rows written by previously `COMMITTED` splits.
+
+For RDBMS targets, do not combine `--resume` with destructive `preSql`: either use an idempotent `writeMode` (`replace` / `update` / `upsert`) without truncating on resume, or re-run the full job without `--resume`. Matching Java 6.x behavior, Addax intentionally does not synthesize automatic RDBMS idempotency primitives (such as range `DELETE + INSERT` or staging table `RENAME` / `EXCHANGE PARTITION`).
+:::
