@@ -6,7 +6,7 @@ The main `addax` binary stays purely static (`CGO_ENABLED=0`). For proprietary d
 
 Spawning one JVM per concurrent job exhausts host memory at high concurrency. With `addax-jdbc-bridge`:
 
-- **One resident JVM per host** serves dozens of concurrent Go `addax` processes over local HTTP/TCP or Unix Domain Socket (`unix://`).
+- **One resident JVM per host** serves dozens of concurrent Go `addax` processes over local HTTP/TCP.
 - **Per-datasource bounded connection pooling & throttling**: fair semaphores enforce per-datasource (`--max-pool-size`, default `16`) and global (`--max-total-conns`, default `64`) limits, returning HTTP `429` when exhausted while Go clients automatically retry with exponential backoff.
 - **On-demand auto-start & idle exit**: for localhost endpoints, `addax` coordinates via a cross-process lock file to launch a single daemon on demand and shuts it down automatically after `--idle-exit-sec` (default `600s`).
 
@@ -65,7 +65,7 @@ curl http://127.0.0.1:17654/health
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `ADDAX_JDBC_BRIDGE` | `http://127.0.0.1:17654` | Default bridge endpoint (`http://host:port` or `unix:///path.sock`) |
+| `ADDAX_JDBC_BRIDGE` | `http://127.0.0.1:17654` | Default bridge endpoint (`http://host:port`) |
 | `ADDAX_JDBC_BRIDGE_AUTOSTART` | `1` | Set `0` or `false` to disable on-demand auto-start |
 | `ADDAX_JDBC_BRIDGE_DIR` | Auto-discovered | Directory containing `AddaxJdbcBridge` (`.jar`/`.class`/`.java`) |
 | `ADDAX_JDBC_DRIVERS_DIR` | `<bridge_dir>/drivers` | Directory containing vendor JDBC JARs |

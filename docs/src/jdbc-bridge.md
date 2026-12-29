@@ -6,7 +6,7 @@ Addax Go 引擎的主二进制保持 `CGO_ENABLED=0` 纯静态编译，对于达
 
 如果每个并发采集作业各起一个 JVM，单机 50 个任务就会消耗 25 GB 以上内存；采用共享 `addax-jdbc-bridge` 后：
 
-- **单机仅需一个常驻 JVM**，数十个并发 Go `addax` 进程通过本地 HTTP/TCP 或 Unix Domain Socket（`unix://`）复用同一守护进程；
+- **单机仅需一个常驻 JVM**，数十个并发 Go `addax` 进程通过本地 HTTP/TCP 复用同一守护进程；
 - **分数据源有界连接池 + 限流**：按 `(jdbcUrl, driverClass, username)` 维护公平有界连接池，防止并发任务打爆目标数据库会话数；
 - **按需自动拉起 + 空闲自动退出**：本地运行时无需手动预启，空闲超时后自动退出释放内存。
 
@@ -132,7 +132,7 @@ curl http://127.0.0.1:17654/health
 
 | 环境变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `ADDAX_JDBC_BRIDGE` | `http://127.0.0.1:17654` | 默认 Bridge 地址（支持 `http://host:port` 与 `unix:///path.sock`） |
+| `ADDAX_JDBC_BRIDGE` | `http://127.0.0.1:17654` | 默认 Bridge 地址（`http://host:port`） |
 | `ADDAX_JDBC_BRIDGE_AUTOSTART` | `1` | 设为 `0`/`false` 关闭按需自动拉起 |
 | `ADDAX_JDBC_BRIDGE_DIR` | 自动发现 | `AddaxJdbcBridge`（`.jar`/`.class`/`.java`）所在目录 |
 | `ADDAX_JDBC_DRIVERS_DIR` | `<bridge_dir>/drivers` | 厂商 JDBC JAR 目录 |
