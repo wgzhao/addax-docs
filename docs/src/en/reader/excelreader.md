@@ -122,3 +122,14 @@ with the file. An `xls` file is loaded at once, which is affordable because the 
 3. Encrypted (password protected) workbooks are not supported and fail with an error
 4. Files in the directory are recognized by their content (the ZIP and OLE2 magics); a file that is not
    a workbook is skipped with a warning, and a workbook whose extension is wrong is still read
+
+::: warning Go engine (next) limitations
+To keep the static single binary compact, the Go engine's built-in `excelreader` uses a minimal stdlib `archive/zip` + `encoding/xml` streaming `.xlsx` implementation without `excelize` or other third-party Excel libraries. The following limitations apply:
+
+1. **`.xlsx` only**: Legacy `.xls` (BIFF8/OLE2) files are not supported in the Go engine (the Java 6.x version supports `.xls`). Supporting `.xls` would require heavy external dependencies and is out of scope for now.
+2. **Encrypted (password-protected) `.xlsx` workbooks are not supported**.
+3. **Cell number/date formatting**: Standard built-in date `numFmtId` values (`14..22`, `27..36`, `45..47`, `50..58`) and common custom date format codes are converted from Excel serial numbers; uncommon locale, conditional, or accounting formats fall back to raw numeric text.
+4. **Formula cells**: Only cached `<v>` results stored in the file are read; formulas are not recalculated.
+5. **Shared strings (`xl/sharedStrings.xml`)**: Loaded into memory once when opening a workbook, which may increase memory usage for very large `.xlsx` files with many unique strings.
+6. **Writer format**: `excelwriter` only writes `.xlsx` files (using streaming `inlineStr`), not `.xls`.
+:::
