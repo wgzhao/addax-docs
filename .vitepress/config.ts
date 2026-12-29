@@ -170,7 +170,7 @@ const zhSidebar = [
   ]}
 ]
 
-const SITE_URL = 'https://addax.wgzhao.com'
+const SITE_URL = 'https://next.addax.wgzhao.com'
 const SITE_TITLE = 'Addax Documentation'
 const SOCIAL_IMAGE = `${SITE_URL}/images/social-preview.png`
 
