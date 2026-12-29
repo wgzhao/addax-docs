@@ -216,10 +216,7 @@ export default defineVersionedConfig({
     // every existing Addax docs URL and the clean-URL contract in the README.
     sources: 'src',
     archive: 'archive',
-    versionSwitcher: {
-      text: '版本',
-      includeCurrentVersion: true
-    }
+    versionSwitcher: false
   },
   title: SITE_TITLE,
   description: 'A high-throughput, pure-Go offline batch data ingestion engine with 73 built-in reader & writer plugins across RDBMS, OLAP, HDFS/S3, and NoSQL sources',
