@@ -115,6 +115,13 @@ StreamReader 还支持递增函数，比如我们要得到一个从1开始，每
 
 配置项 `sliceRecordCount` 用来指定要生成的数据条数，如果指定了 `channel`，则实际生成的记录数为 `sliceRecordCount * channel`
 
+::: info Go 引擎（`next`）分片与 `splitCount` 说明
+- 默认分片数与最终并发度 `parallelism` 保持 1:1（`conf/core.json` 默认 `parallelism = 5`，配合文件类 Writer 默认输出 5 个文件，不再受 `splitsPerChannel = 4` 或 `1024` 行阈值影响）。
+- 总记录数仍为 `parallelism * sliceRecordCount`。
+- 可通过 `reader.parameter.splitCount` 显式指定绝对分片数（优先级：`splitCount > splitsPerChannel > 1`），不会改变总记录数；例如设置 `"splitCount": 1` 可输出单个文件。
+- 分片数上限会被裁剪为总记录数，避免产生空分片。
+:::
+
 ## 内置数据规则
 
 除了按类型生成常量、随机值和递增数列，StreamReader 还可以按业务规则直接生成贴近真实业务的数据，比如身份证号码、银行卡号、地址、公司名称等。这类列使用 `rule` 配置项来指定规则，无需配置 `value`，例如：
