@@ -56,6 +56,9 @@ The output looks like:
 | hostCooldownMs           |    no    | int    | 30000   | How long a `loadUrl` is skipped after a failed load, in milliseconds                   |
 | maxRetries               |    no    | int    | 3       | How many times a failed batch is sent again, must not be negative; `0` sends every batch exactly once, see [maxRetries](#maxretries) |
 | loadProps                |    no    | map    | `csv`   | Stream Load request parameters, see the [StreamLoad page][2]                           |
+| strictLoadResult         |    no    | boolean | false  | Whether a batch counts as written only when Doris confirms every row of it as loaded and visible, see [strictLoadResult](#strictloadresult) |
+| labelPrefix              |    no    | string | `addax_doris_writer_` | Prefix of the load labels, see [labelPrefix and sequentialLabels](#labelprefix-and-sequentiallabels) |
+| sequentialLabels         |    no    | boolean | false  | Whether to number the labels, requires `strictLoadResult` and `labelPrefix`, see [labelPrefix and sequentialLabels](#labelprefix-and-sequentiallabels) |
 | preSql                   |    no    | list   |         | SQL statements to execute before writing data into the target table                    |
 | postSql                  |    no    | list   |         | SQL statements to execute after all data has been written                              |
 
@@ -114,6 +117,50 @@ To import JSON instead, configure `loadProps`:
 
 ::: caution CSV mode does not escape fields
 In CSV mode the plugin does not escape field content, so a field containing the column separator (`\t` by default) or a newline breaks the row. Use `format: json` for such data, or replace the special characters upstream.
+:::
+
+## strictLoadResult
+
+By default every Stream Load status except `Fail` counts as success and the row counts in the response are not checked. A job therefore succeeds even if `max_filter_ratio` or `where` in `loadProps` dropped some of its rows.
+
+With `true` a batch counts as written only when the response carries the label that was sent, the total and loaded rows both equal the rows of the batch, and no row was filtered or unselected. Otherwise the job fails, and the message contains the full response. The statuses are handled as follows:
+
+| Status | Handling |
+| :----- | :------- |
+| `Success` | The row counts are checked |
+| `Publish Timeout` | The rows are committed but not visible yet. The row counts are checked, then the state of the label is polled until it is `VISIBLE`, for at most 5 minutes. After that the job fails, but the rows are committed and normally become visible later, so check the state of the label before running the job again |
+| `Label Already Exists` | The label has been used before. The response has no row counts to check, so the job fails. Apart from a rerun, this happens when a batch was loaded but the response got lost |
+| `Fail` | Same as by default: the job fails if the retries fail as well |
+
+Apart from `Fail`, a rejected batch is not sent again: Doris has already decided on that label, and a retry could only end in `Label Already Exists`.
+
+::: caution Row counts only
+The values are not checked. Without `strict_mode`, for example, an invalid number in a CSV load into a nullable numeric column becomes `NULL` and counts as loaded, which `strictLoadResult` does not notice. Set `"strict_mode": "true"` in `loadProps` to reject such rows.
+:::
+
+## labelPrefix and sequentialLabels
+
+Every batch has a label, and Doris rejects a label that has already been used in the same database. By default the label is `labelPrefix` plus a random UUID, so Doris cannot recognise the batches of a job that is run again. `labelPrefix` may contain letters, digits, `-`, `_` and `:` and be at most 90 characters long.
+
+With `sequentialLabels` set to `true` the labels are `<labelPrefix><taskId>_<n>`, where `n` counts the batches of the task from 1. All labels of a run are then known in advance and can be looked up in Doris, and if the same run is started twice Doris rejects the batches it has already loaded instead of loading them again:
+
+```json
+{
+  "strictLoadResult": true,
+  "labelPrefix": "orders_20260101_",
+  "sequentialLabels": true
+}
+```
+
+Note that:
+
+- `strictLoadResult: true` and `labelPrefix` are both required, otherwise the job fails at init.
+- Every run that is meant to load data needs a different `labelPrefix`.
+- A rerun with the same prefix fails on the first batch that is already loaded. It does **not** skip that batch and resume with the remaining ones.
+- Doris does not keep labels forever: labels of stream loads are removed after 12 hours by default (FE config `streaming_label_keep_max_second`), and the oldest ones earlier than that once a database has more than 2000 finished loads (FE config `label_num_threshold`). A rerun with the same prefix after that loads the rows again.
+
+::: tip Version
+`strictLoadResult`, `labelPrefix` and `sequentialLabels` are available in versions after 6.5.1. Version 6.5.1 and earlier ignore them.
 :::
 
 ## Performance tuning

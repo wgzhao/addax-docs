@@ -60,6 +60,9 @@ bin/addax.sh job/stream2doris.json
 | hostCooldownMs           |    否    | int    | 30000  | 某 `loadUrl` 写入失败后被跳过的时长，单位为毫秒                    |
 | maxRetries               |    否    | int    | 3      | 批次写入失败后的最大重试次数，不能为负数；`0` 表示每个批次只发送一次，详见 [maxRetries](#maxretries) |
 | loadProps                |    否    | map    | `csv`  | streamLoad 的请求参数，详情参照[StreamLoad介绍页面][2]             |
+| strictLoadResult         |    否    | boolean | false | 是否要求 Doris 确认批次的每一行都已导入且可见才算写入成功，详见 [strictLoadResult](#strictloadresult) |
+| labelPrefix              |    否    | string | `addax_doris_writer_` | 导入标签（label）的前缀，详见 [labelPrefix 与 sequentialLabels](#labelprefix-与-sequentiallabels) |
+| sequentialLabels         |    否    | boolean | false | 是否按顺序给标签编号，要求同时配置 `strictLoadResult` 和 `labelPrefix`，详见 [labelPrefix 与 sequentialLabels](#labelprefix-与-sequentiallabels) |
 | preSql                   |    否    | list   |        | 写入数据到目标表前要执行的 SQL 语句                                |
 | postSql                  |    否    | list   |        | 数据写完后要执行的 SQL 语句                                        |
 
@@ -120,6 +123,50 @@ StreamLoad 的请求参数，详情参照StreamLoad介绍页面。[Stream load -
 
 ::: caution CSV 模式不转义字段内容
 CSV 模式下插件不对字段内容做转义。如果字段本身含有列分隔符（默认 `\t`）或换行符，导入结果会错乱。这类数据建议改用 `format: json`，或者在上游先替换掉特殊字符。
+:::
+
+## strictLoadResult
+
+默认情况下，Stream Load 的返回状态只要不是 `Fail` 就算写入成功，不检查返回的行数。如果 `loadProps` 中的 `max_filter_ratio` 或 `where` 丢掉了一部分行，任务仍然成功。
+
+设为 `true` 后，一个批次只有在返回的标签与发送的一致、总行数和导入行数都等于该批次的行数、没有被过滤或未选中的行时才算写入成功，否则任务失败，错误信息中包含 Doris 的完整返回。不同返回状态的处理如下：
+
+| 返回状态 | 处理 |
+| :------- | :--- |
+| `Success` | 核对行数，一致则成功 |
+| `Publish Timeout` | 数据已提交、尚不可见。先核对行数，再查询标签状态直到变为 `VISIBLE`，最多等待 5 分钟。超时则任务失败，但这批数据已经提交，通常稍后就会可见，重跑前请先查询该标签的状态 |
+| `Label Already Exists` | 该标签此前已被使用，返回中没有行数，无法核对，任务失败。除了重跑，也可能是上一次请求已导入成功但响应丢失 |
+| `Fail` | 与默认情况相同，重试后仍失败则任务失败 |
+
+除 `Fail` 外，被判为失败的批次不会重发，因为 Doris 对该标签已有结论，重发只会得到 `Label Already Exists`。
+
+::: caution 只核对行数，不核对字段值
+例如没有开启 `strict_mode` 时，CSV 中的非法数值写入可空的数值列会变成 `NULL`，并计入导入行数，`strictLoadResult` 不会发现。需要拒绝这类数据时，请在 `loadProps` 中设置 `"strict_mode": "true"`。
+:::
+
+## labelPrefix 与 sequentialLabels
+
+每个批次都带有一个标签，Doris 在同一数据库内拒绝重复的标签。默认的标签是 `labelPrefix` 加随机 UUID，因此作业重跑时 Doris 认不出已经导入过的批次。`labelPrefix` 只能包含字母、数字、`-`、`_` 和 `:`，最长 90 个字符。
+
+`sequentialLabels` 设为 `true` 后，标签为 `<labelPrefix><taskId>_<n>`，`n` 是该 Task 内从 1 开始的批次序号。这样可以事先知道一次运行的所有标签，在 Doris 中查询它们的状态；同一次运行被重复启动时，Doris 会拒绝已导入的批次，而不是再写入一遍：
+
+```json
+{
+  "strictLoadResult": true,
+  "labelPrefix": "orders_20260101_",
+  "sequentialLabels": true
+}
+```
+
+使用时请注意：
+
+- 必须同时配置 `strictLoadResult: true` 和 `labelPrefix`，否则作业在初始化时报错；
+- 每次需要真正写入数据的运行都要使用不同的 `labelPrefix`；
+- 用相同前缀重跑会在第一个已导入的批次处失败，**不会**跳过它继续写入剩余的批次；
+- Doris 不会一直保留标签：Stream Load 的标签默认保留 12 小时（FE 配置 `streaming_label_keep_max_second`），同一数据库内已结束的导入超过 2000 个时（FE 配置 `label_num_threshold`），最早的标签还会提前清理。标签清理后，用相同前缀重跑会重复写入。
+
+::: tip 版本要求
+`strictLoadResult`、`labelPrefix` 和 `sequentialLabels` 在 6.5.1 之后的版本中提供，6.5.1 及更早的版本会忽略它们。
 :::
 
 ## 性能调优
