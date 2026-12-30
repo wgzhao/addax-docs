@@ -22,15 +22,15 @@ CLI 参数  >  Job 文件  >  conf/core.json  >  内置默认值
 {
   "job": {
     "setting": {
-      "parallelism": 4,          // 并发协程数（默认 1）
+      "parallelism": 4, // 并发协程数（默认 1）
       "rateLimit": {
         "bytesPerSec": 10485760, // 可选：字节限速（字节/秒），<= 0 不限速
-        "rowsPerSec": 50000      // 可选：记录限速（行/秒），<= 0 不限速
+        "rowsPerSec": 50000, // 可选：记录限速（行/秒），<= 0 不限速
       },
       "errorLimit": {
-        "record": 0,         // 可选：最大允许错误行数，默认 0（Fail-Fast）
-        "percentage": 0.0    // 可选：最大允许错误比例（0.0 ~ 1.0）
-      }
+        "record": 0, // 可选：最大允许错误行数，默认 0（Fail-Fast）
+        "percentage": 0.0, // 可选：最大允许错误比例（0.0 ~ 1.0）
+      },
     },
     "content": {
       "reader": {
@@ -43,9 +43,9 @@ CLI 参数  >  Job 文件  >  conf/core.json  >  内置默认值
           "where": "updated_at >= '${biz_date}'",
           "connection": {
             "jdbcUrl": "jdbc:mysql://127.0.0.1:3306/ods",
-            "table": ["orders"]
-          }
-        }
+            "table": ["orders"],
+          },
+        },
       },
       "writer": {
         "name": "postgresqlwriter",
@@ -56,25 +56,26 @@ CLI 参数  >  Job 文件  >  conf/core.json  >  内置默认值
           "preSql": ["TRUNCATE TABLE @table"],
           "connection": {
             "jdbcUrl": "jdbc:postgresql://127.0.0.1:5432/dw",
-            "table": ["orders"]
-          }
-        }
+            "table": ["orders"],
+          },
+        },
       },
       "transformer": [
         {
           "name": "dx_trim",
-          "parameter": { "columnIndex": 1 }
-        }
-      ]
-    }
-  }
+          "parameter": { "columnIndex": 1 },
+        },
+      ],
+    },
+  },
 }
 ```
 
 ::: tip 兼容性说明
+
 - `job.content` 既支持简洁的对象形式 `{ "reader": ..., "writer": ... }`，也兼容数组形式 `[ { "reader": ..., "writer": ... } ]`。
 - `connection` 既支持对象形式，也兼容数组形式；`jdbcUrl` 支持单字符串或字符串数组（多库并发读取）。
-:::
+  :::
 
 ---
 
@@ -86,13 +87,13 @@ CLI 参数  >  Job 文件  >  conf/core.json  >  内置默认值
 
 ```bash
 # 方式一：独立 -D 参数（可重复）
-addax job/orders.json -D biz_date=2026-12-26 -D channel=8
+addax job/orders.json -D biz_date=2026-12-26 -D parallelism=8
 
 # 方式二：附着式 -D 参数
-addax job/orders.json -Dbiz_date=2026-12-26 -Dchannel=8
+addax job/orders.json -Dbiz_date=2026-12-26 -Dparallelism=8
 
 # 方式三：兼容旧版 -p 参数
-addax job/orders.json -p "-Dbiz_date=2026-12-26 -Dchannel=8"
+addax job/orders.json -p "-Dbiz_date=2026-12-26 -Dparallelism=8"
 ```
 
 ### 查找优先级
@@ -111,45 +112,38 @@ addax job/orders.json -p "-Dbiz_date=2026-12-26 -Dchannel=8"
 
 ```json
 {
-  "common": {
-    "column": {
-      "datetimeFormat": "yyyy-MM-dd HH:mm:ss",
-      "timeFormat": "HH:mm:ss",
-      "dateFormat": "yyyy-MM-dd",
-      "extraFormats": ["yyyyMMdd"],
-      "timeZone": "UTC",
-      "encoding": "utf-8"
-    }
+  "parallelism": 5,
+  "maxMemoryMB": 64,
+  "reportIntervalMs": 10000,
+  "server": {
+    "address": "http://127.0.0.1:50601/api/v1/log/job-report",
+    "timeout": 5
   },
-  "core": {
-    "transport": {
-      "channel": {
-        "speed": {
-          "byte": -1,
-          "record": -1
-        },
-        "byteCapacity": 67108864
-      }
-    },
-    "container": {
-      "job": {
-        "reportInterval": 10000
-      },
-      "taskGroup": {
-        "channel": 1
-      }
-    }
+  "rateLimit": {
+    "bytesPerSec": 0,
+    "rowsPerSec": 0
+  },
+  "column": {
+    "datetimeFormat": "yyyy-MM-dd HH:mm:ss",
+    "dateFormat": "yyyy-MM-dd",
+    "timeFormat": "HH:mm:ss",
+    "extraFormats": ["yyyyMMdd"],
+    "timeZone": "UTC",
+    "encoding": "utf-8"
   }
 }
 ```
 
-| 配置路径 | 默认值 | 说明 |
-| --- | --- | --- |
-| `core.transport.channel.byteCapacity` | `67108864` (64 MB) | `BoundedPool` 有界内存池上限，等价于 `--max-memory` |
-| `core.transport.channel.speed.byte` | `-1`（不限） | 全局字节限速（字节/秒） |
-| `core.transport.channel.speed.record` | `-1`（不限） | 全局行限速（行/秒） |
-| `core.container.job.reportInterval` | `10000` (10s) | 周期性进度汇报间隔（毫秒），`< 0` 禁用 |
-| `core.container.taskGroup.channel` | `1` | 默认并发通道数 |
+| 配置参数                | 说明                              |
+| :---------------------- | :-------------------------------- |
+| `parallelism`           | 全局默认并发度                    |
+| `maxMemoryMB`（MB）     | 批处理内存池上限，单位改为 MB     |
+| `reportIntervalMs`      | 周期性进度日志间隔（毫秒）        |
+| `server.address`        | 统计上报地址        |
+| `server.timeout`        | 统计上报超时时间（秒），默认 `5`  |
+| `rateLimit.bytesPerSec` | 全局字节限速（`<= 0` 表示不限速） |
+| `rateLimit.rowsPerSec`  | 全局行限速（`<= 0` 表示不限速）   |
+| `column.*`              | 默认时间格式、时区与字符编码      |
 
 ---
 

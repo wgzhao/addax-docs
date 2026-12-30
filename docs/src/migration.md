@@ -41,7 +41,7 @@ Go 版本（`next`）不再兼容 Java 版的深层嵌套 `core.json` 结构，�
 | `core.container.taskGroup.channel` | `parallelism` | 全局默认并发度 |
 | `core.transport.channel.byteCapacity`（字节） | `maxMemoryMB`（MB） | 批处理内存池上限，单位改为 MB |
 | `core.container.job.reportInterval` | `reportIntervalMs` | 周期性进度日志间隔（毫秒） |
-| `core.server.address` | `server.address` | `addax-admin` 统计上报地址 |
+| `core.server.address` | `server.address` | 统计上报地址 |
 | `core.server.timeout` | `server.timeout` | 统计上报超时时间（秒），默认 `5` |
 | `core.transport.channel.speed.byte` | `rateLimit.bytesPerSec` | 全局字节限速（`<= 0` 表示不限速），**不再反推并发度** |
 | `core.transport.channel.speed.record` | `rateLimit.rowsPerSec` | 全局行限速（`<= 0` 表示不限速），**不再反推并发度** |

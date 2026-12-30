@@ -5,7 +5,7 @@ Addax `next` 分支为标准 Go 项目，无需复杂的 Maven 多模块构建�
 ## 1. 环境准备
 
 - Go 1.24+
-- （可选，仅调试共享 JDBC Bridge 时需要）JDK 17+
+- （可选，仅调试共享 JDBC Bridge 时需要）JDK 8+
 
 ```bash
 git clone -b next https://github.com/wgzhao/Addax.git

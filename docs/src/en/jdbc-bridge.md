@@ -44,14 +44,16 @@ flowchart LR
 
 ```bash
 cd bridge/jdbc-bridge
-javac AddaxJdbcBridge.java
-java AddaxJdbcBridge \
+nohup java -jar addax-jdbc-bridge.jar \
   --host 127.0.0.1 \
   --port 17654 \
   --drivers-dir ./drivers \
   --max-pool-size 16 \
   --max-total-conns 64 \
-  --idle-exit-sec 0
+  --acquire-timeout-ms 30000 \
+  --idle-timeout-sec 300 \
+  --idle-exit-sec 0 \
+  >/tmp/addax-jdbc-bridge.log 2>&1 </dev/null &
 ```
 
 Inspect pool metrics anytime via `GET /health`:

@@ -110,11 +110,6 @@ const codeCopied = ref(false)
 
 const jobJsonRaw = `{
   "job": {
-    "setting": {
-      "speed": {
-        "channel": 4
-      }
-    },
     "content": {
       "reader": {
         "name": "mysqlreader",
