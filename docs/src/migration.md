@@ -137,6 +137,79 @@ Go 版本（`next`）不再兼容 Java 版的深层嵌套 `core.json` 结构，�
 - **新增 `reader.parameter.splitCount`**：用于显式指定绝对分片数（优先级：`splitCount > splitsPerChannel > 1`），仅改变分片数与输出文件数，**不改变总记录数**。例如设置 `"splitCount": 1` 可输出单个文件。
 - 分片数上限会被裁剪为 `totalRows`，避免产生空分片。
 
+## 6. 从 `addax-admin`（Java）全量迁移到 `addax-server`
+
+`addax-server` 提供内置子命令 `migrate-from-admin`，用于从原 Java 版 `addax-admin` 的 PostgreSQL 数据库**全量、流式、可重复（幂等）**迁移到 `addax-server` 的目标存储（SQLite 或 PostgreSQL）。
+
+### 迁移策略：两层全表覆盖
+
+迁移工具按 `--batch-size`（默认 `1000` 行）分批流式读写，大表（日志、统计流水、审计事件等）不会引发内存暴涨，确保旧库数据不遗漏：
+
+1. **Layer A：原生领域表映射**
+
+| `addax-admin` 原表 | `addax-server` 目标表 | ID 映射 / 说明 |
+| :--- | :--- | :--- |
+| `etl_source` | `datasources` (`kind = 'reader'`) | `ds-src-<id>`；自动解密 `pass` 与 `connect_config` |
+| `etl_target` | `datasources` (`kind = 'writer'`) | `ds-tgt-<id>`；自动解密 `connect_config` 并识别 `target_family` |
+| `etl_table` | `collections` + `partition_bindings` | `col-tbl-<id>`；同步拆解 `target_options.hdfs` 分区绑定 |
+| `etl_column_mapping` / `etl_column` | `column_mappings` | 优先按 `etl_column_mapping` 迁移并补齐 `etl_column` 类型/注释元数据 |
+| `schema_change_log` | `schema_changes` | `sc-adm-<id>` |
+| `etl_execution` / `etl_statistic` | `executions` | `exec-adm-<id>`（关联统计指标）；无 `execution_id` 的独立统计行写入 `exec-stat-<id>` |
+| `addax_log` | `execution_logs` | 关联至 `exec-adm-<execution_id>`；无 `execution_id` 的历史日志自动补建 `exec-log-<id>` 执行记录 |
+
+2. **Layer B：其余全部表保真迁移（`legacy_<table_name>`）**
+   - 自动发现旧库 `public` schema 下所有未由 Layer A 1:1 覆盖的表（包括 `etl_statistic`、`etl_jour`、`etl_failure`、`etl_job`、`etl_reconcile`、`alert_*`、`audit_event`、`users`、`authorities`、`sys_dict`、`sys_item`、`risk_log` 等），按原列名流式全量复制到 `legacy_<table_name>`。
+   - 默认跳过 `*_bak_*` 临时快照表和 `flyway_schema_history`；如需一并迁入可传入 `--skip-backups=false`。
+
+::: info 关于字符串主键 ID
+`addax-server` 将采集源与目标源统一存放在 `datasources` 表，并同时支持 SQLite 与 PostgreSQL，因此采用带业务前缀的字符串 ID（如 `ds-src-<id>`、`ds-tgt-<id>`、`col-tbl-<id>`）以避免跨表主键冲突并保持迁移幂等，同时保留与旧库整型主键的一一对应关系。
+:::
+
+### 凭据解密规则
+
+迁移过程会自动识别并解密 `addax-admin` 中加密存储的敏感字段（对齐 `SecretCipher.java`）：
+
+- **`enc:v2:`（AES-256-GCM）**：使用 `ADDAX_SECRET_KEY`（支持通过 `ADDAX_SECRET_KEY_PREVIOUS` 兼容轮换前的旧密钥），覆盖 `etl_source.pass` 以及 `etl_source` / `etl_target` 的 `connect_config` 嵌套 JSON。
+- **告警通道 `v1:` 密文**：使用 `ALERT_SECRET_KEY`（未设置时回退到 `JWT_SECRET`）解密 `alert_channel.config_ciphertext`。
+
+### 参数与环境变量
+
+| 参数 | 默认值 | 对应环境变量 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `--source-pg` | — | `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USERNAME` / `DB_PASSWORD`（或 `PG*`） | 旧 `addax-admin` PostgreSQL 连接串；使用环境变量时会自动对密码中的特殊字符做 URL 编码 |
+| `--target-dsn` | `./data/addax-server.db` | — | 目标 `addax-server` 存储（SQLite 文件路径或 `postgres://...`） |
+| `--secret-key` | — | `ADDAX_SECRET_KEY` | `enc:v2:` 主解密密钥 |
+| `--previous-secret-key` | — | `ADDAX_SECRET_KEY_PREVIOUS` | 密钥轮换时的上一版密钥 |
+| `--alert-secret-key` | — | `ALERT_SECRET_KEY` | 告警通道 `v1:` 解密密钥 |
+| `--jwt-secret` | — | `JWT_SECRET` | 告警通道 `v1:` 兜底解密密钥 |
+| `--batch-size` | `1000` | — | 大表流式迁移每批写入行数 |
+| `--dry-run` | `false` | — | 只读盘点旧库所有表与行数，不写入目标库 |
+| `--skip-backups` | `true` | — | 是否跳过 `*_bak_*` 备份表与 `flyway_schema_history` |
+
+### 操作步骤
+
+建议通过环境变量传入数据库连接与密钥，避免在命令行历史中留下明文：
+
+```bash
+export DB_HOST="127.0.0.1"
+export DB_PORT="5432"
+export DB_NAME="addax_admin"
+export DB_USERNAME="addax_admin"
+export DB_PASSWORD="<password>"
+export ADDAX_SECRET_KEY="<addax-secret-key>"
+export ALERT_SECRET_KEY="<alert-secret-key>"
+
+# 1. 先只读盘点旧库表清单与行数
+addax-server migrate-from-admin --dry-run
+
+# 2. 执行全量迁移（目标可为 SQLite 路径或 postgres://...）
+addax-server migrate-from-admin \
+  --target-dsn ./data/addax-server.db \
+  --batch-size 2000
+```
+
+执行完成后会输出 JSON 格式迁移报告，包含各表迁移行数、成功/失败解密统计（`decryptedSecrets` / `undecryptedSecrets`）及告警信息。如首次遗漏密钥，补齐环境变量后重新执行即可幂等覆盖。
+
 ::: tip 持续更新
 后续迁移项（如任务 JSON 参数差异、插件变更等）将在本文中持续补充。
 :::
