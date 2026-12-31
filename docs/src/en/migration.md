@@ -142,6 +142,18 @@ addax-server migrate-from-admin \
 
 Upon completion, the command prints a JSON report summarizing migrated row counts, `decryptedSecrets` / `undecryptedSecrets`, and any warnings. Re-running the command after supplying missing keys safely updates records in place.
 
+## 6. `addax-server` node concurrency: `CONCURRENT_LIMIT` removed
+
+In Go `addax-server` (`next`), the **`CONCURRENT_LIMIT` entry in system dict `1000` has been removed**:
+
+- **Per-node physical concurrency**: Now controlled directly by the Worker startup flag `--max-slots` (or `--local-worker-slots` for the built-in local worker in `addax-server`). The default value has been raised from `4` to **`20`** to match `addax-admin`'s previous default `CONCURRENT_LIMIT = 20`.
+- **Dynamic concurrency weights**: `NODE_WEIGHTS` (hostname / Worker ID → `0.0 ~ 1.0`) scales each node's effective slot capacity in real time without restarting workers:
+  ```text
+  effectiveSlots = max(1, floor(maxSlots * weight))
+  ```
+- **Scheduling**: The scheduler skips workers that have reached `effectiveSlots` and dispatches to the least-loaded candidate by `activeSlots / effectiveSlots`.
+- **Migration note**: Legacy `CONCURRENT_LIMIT` rows migrated from `addax-admin` are ignored and hidden from the settings UI. To configure a physical cap other than `20` for a node, pass `--max-slots=<N>` when starting that worker.
+
 ::: tip Living document
 Additional migration notes (job parameters, plugin differences, etc.) will be added here as the Go engine evolves.
 :::

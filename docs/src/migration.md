@@ -210,6 +210,19 @@ addax-server migrate-from-admin \
 
 执行完成后会输出 JSON 格式迁移报告，包含各表迁移行数、成功/失败解密统计（`decryptedSecrets` / `undecryptedSecrets`）及告警信息。如首次遗漏密钥，补齐环境变量后重新执行即可幂等覆盖。
 
+## 7. `addax-server` 节点并发控制：`CONCURRENT_LIMIT` 已移除
+
+在 Go 版 `addax-server`（`next`）中，系统字典（`1000`）中的 **`CONCURRENT_LIMIT` 参数已移除**，不再提供全局节点物理并发度配置项：
+
+- **单机最大物理并发度**：统一由 Worker 启动参数 `--max-slots` 控制（`addax-server` 内置本地 Worker 为 `--local-worker-slots`），默认值均由早期的 `4` 调整为 **`20`**，与旧版 `addax-admin` 的默认 `CONCURRENT_LIMIT = 20` 保持一致。
+- **动态并发权重**：继续通过系统配置中的 `NODE_WEIGHTS`（主机名/Worker ID → `0.0 ~ 1.0`）实时缩放单节点有效槽位：
+  ```text
+  effectiveSlots = max(1, floor(maxSlots * weight))
+  ```
+  修改 `NODE_WEIGHTS` 后立即生效，无需重启 Worker。
+- **调度策略**：调度器过滤达到 `effectiveSlots` 上限的节点，并按当前负载率（`activeSlots / effectiveSlots`）从低到高优先派发任务。
+- **迁移提示**：从 `addax-admin` 迁移的数据库中若仍残留 `CONCURRENT_LIMIT` 行，控制面会自动忽略，不会报错，也不会在系统配置页重复展示；如需为特定节点设置不同于 `20` 的物理上限，请在启动该 Worker 时显式传入 `--max-slots=<N>`。
+
 ::: tip 持续更新
 后续迁移项（如任务 JSON 参数差异、插件变更等）将在本文中持续补充。
 :::
