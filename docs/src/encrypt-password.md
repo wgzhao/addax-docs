@@ -49,3 +49,22 @@ ${enc:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}
 ## 3. 日志自动脱敏
 
 Addax 在启动阶段打印解析后的作业配置时，会自动识别并遮蔽敏感字段（`password`、`passwd`、`secret`、`token`、`accessKey`、`secretAccessKey`、`privateKey` 等），控制台与 `log/` 落盘日志中均输出 `******`，不会泄露任何解密后的明文凭据。
+
+## 4. `addax-server` 数据源凭据落库加密（`enc:v2:`）
+
+除了单机作业 JSON 中的 `${enc:...}` 外，控制面 `addax-server` 还支持通过环境变量 `ADDAX_SECRET_KEY`（或启动参数 `--secret-key`）使用 `AES-256-GCM`（`enc:v2:` 格式，对齐 Java `addax-admin`）透明加密数据库中存储的 `datasources.config_json` 与告警通道密钥：
+
+- **不配置 `ADDAX_SECRET_KEY`**：保持 passthrough 模式，不加密，零配置开箱即用。
+- **配置 `ADDAX_SECRET_KEY`**：写入时自动加密敏感字段，读取时在存储层透明解密（API 返回保持 `******` 脱敏）；支持通过 `ADDAX_SECRET_KEY_PREVIOUS`（或 `--previous-secret-key`）进行双密钥平滑轮换。
+- **状态检查**：管理员可调用 `GET /api/v1/system/encryption-status` 查看是否启用加密、密钥指纹、加密/明文数据源数量与 `decryptErrorCount`。
+- **升级存量明文 / 轮换密钥**：
+
+```bash
+export ADDAX_SECRET_KEY="<new-secret-key>"
+export ADDAX_SECRET_KEY_PREVIOUS="<old-secret-key>" # 轮换时提供旧密钥
+addax-server rotate-secrets --dsn ./data/addax-server.db
+```
+
+::: warning 注意
+一旦数据库写入了 `enc:v2:` 密文，删除或配错 `ADDAX_SECRET_KEY` 会导致读取数据源显式报错（Fail-Fast），请妥善备份密钥。详情亦可参考 [迁移指南](./migration.md#8-addax-server-数据源凭据落库加密addax_secret_key)。
+:::

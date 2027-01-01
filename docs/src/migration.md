@@ -223,6 +223,25 @@ addax-server migrate-from-admin \
 - **调度策略**：调度器过滤达到 `effectiveSlots` 上限的节点，并按当前负载率（`activeSlots / effectiveSlots`）从低到高优先派发任务。
 - **迁移提示**：从 `addax-admin` 迁移的数据库中若仍残留 `CONCURRENT_LIMIT` 行，控制面会自动忽略，不会报错，也不会在系统配置页重复展示；如需为特定节点设置不同于 `20` 的物理上限，请在启动该 Worker 时显式传入 `--max-slots=<N>`。
 
+## 8. `addax-server` 数据源凭据落库加密（`ADDAX_SECRET_KEY`）
+
+Go 版 `addax-server` 复用与 `addax-admin` 相同的 `enc:v2:`（AES-256-GCM）信封格式保护 `datasources.config_json` 中的敏感字段（`password`、`passwd`、`secret`、`token`、`apiKey`、`privateKey`、`authorization`、`pass`）：
+
+- **按需启用（默认零配置透传）**：
+  - 未配置 `ADDAX_SECRET_KEY`（或 `--secret-key`）时保持 passthrough 模式，不加密，适合本地调试与免配置场景。
+  - 配置后，新建/更新数据源及 `migrate-from-admin` 迁移均会在落库前自动加密敏感字段，读取时在存储边界透明解密（API 返回仍脱敏为 `******`）。
+- **兼容存量明文与 Fail-Fast**：
+  - 启用加密后，库里已有的明文记录仍可正常读取；一旦记录包含 `enc:v2:` 密文，删除或配错密钥会导致读取显式报错（不会把密文当明文用于连接数据源）。
+- **状态查询与密钥轮换**：
+  - 管理员接口 `GET /api/v1/system/encryption-status` 可查看当前是否启用加密、密钥指纹、加密/明文数据源数量以及解密失败条数（`decryptErrorCount`）。
+  - 使用 `addax-server rotate-secrets` 子命令可将存量明文升级为密文，或配合 `ADDAX_SECRET_KEY_PREVIOUS` 平滑轮换密钥：
+
+```bash
+export ADDAX_SECRET_KEY="<new-secret-key>"
+export ADDAX_SECRET_KEY_PREVIOUS="<old-secret-key>"
+addax-server rotate-secrets --dsn ./data/addax-server.db
+```
+
 ::: tip 持续更新
 后续迁移项（如任务 JSON 参数差异、插件变更等）将在本文中持续补充。
 :::

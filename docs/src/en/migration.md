@@ -154,6 +154,25 @@ In Go `addax-server` (`next`), the **`CONCURRENT_LIMIT` entry in system dict `10
 - **Scheduling**: The scheduler skips workers that have reached `effectiveSlots` and dispatches to the least-loaded candidate by `activeSlots / effectiveSlots`.
 - **Migration note**: Legacy `CONCURRENT_LIMIT` rows migrated from `addax-admin` are ignored and hidden from the settings UI. To configure a physical cap other than `20` for a node, pass `--max-slots=<N>` when starting that worker.
 
+## 7. `addax-server` datasource credential encryption at rest (`ADDAX_SECRET_KEY`)
+
+Go `addax-server` uses the same `enc:v2:` (AES-256-GCM) envelope format as `addax-admin` to protect sensitive keys (`password`, `passwd`, `secret`, `token`, `apiKey`, `privateKey`, `authorization`, `pass`) stored in `datasources.config_json`:
+
+- **Opt-in (passthrough by default)**:
+  - When `ADDAX_SECRET_KEY` (or `--secret-key`) is unset, `addax-server` runs in passthrough mode without encrypting credentials, preserving the zero-config local experience.
+  - When configured, datasource create/update operations and `migrate-from-admin` transparently encrypt sensitive fields before persisting them and decrypt them on read at the store boundary (API responses remain masked as `******`).
+- **Legacy plaintext compatibility & fail-fast reads**:
+  - Existing plaintext datasource rows remain readable after enabling encryption. Once rows contain `enc:v2:` ciphertext, removing or mismatching `ADDAX_SECRET_KEY` fails fast on read instead of passing ciphertext as a database password.
+- **Status & key rotation**:
+  - Admins can inspect encryption state via `GET /api/v1/system/encryption-status` (`enabled`, `activeKeyFingerprint`, `encryptedDataSources`, `plaintextDataSources`, `decryptErrorCount`).
+  - Use `addax-server rotate-secrets` to encrypt legacy plaintext rows or rotate keys with `ADDAX_SECRET_KEY_PREVIOUS`:
+
+```bash
+export ADDAX_SECRET_KEY="<new-secret-key>"
+export ADDAX_SECRET_KEY_PREVIOUS="<old-secret-key>"
+addax-server rotate-secrets --dsn ./data/addax-server.db
+```
+
 ::: tip Living document
 Additional migration notes (job parameters, plugin differences, etc.) will be added here as the Go engine evolves.
 :::
