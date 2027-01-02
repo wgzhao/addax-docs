@@ -86,11 +86,32 @@ addax job/orders.json --job-id daily_orders_20261226 --state-dir /var/lib/addax/
 
 ## 退出码规范
 
-| 退出码 | 含义 |
-| --- | --- |
-| `0` | 作业或子命令执行成功 |
-| `1` | 运行期错误（配置解析失败、插件初始化失败、读写/校验错误） |
-| `2` | 命令行参数错误（未知 Flag、缺少作业路径、非法 `-L` 日志级别等） |
+Addax 使用按十位分段的退出码，便于脚本、调度器与外部控制面直接判断失败原因：
+
+- 明确原因码（`20` 认证、`21` 网络、`22` 超时、`42` 数据）优先于通用阶段码（`30`/`31`/`32`/`43`）。
+- 未命中具体规则的错误统一返回 `1`，保持向后兼容。
+
+| 退出码 | 名称 | 含义 / 典型场景 | 建议自动重试 |
+| ---: | --- | --- | --- |
+| `0` | `OK` | 作业或子命令执行成功 | — |
+| `1` | `GENERAL_ERROR` | 未分类错误 / 兜底 | 否 |
+| `2` | `CLI_USAGE` | 命令行参数错误（未知 Flag、缺少作业路径、非法 `-L` 日志级别等） | 否 |
+| `10` | `CONFIG_ERROR` | 作业文件不存在、JSON/YAML 语法错误、必填项缺失、变量未定义 | 否 |
+| `11` | `PLUGIN_NOT_FOUND` | 指定的 reader / writer 插件不存在 | 否 |
+| `12` | `SECRET_ERROR` | 密码 / 密文 `${enc:...}` 解密失败 | 否 |
+| `20` | `AUTH_FAILED` | 认证失败、密码错误、Kerberos / 权限不足、`Access denied` | 否 |
+| `21` | `NETWORK_ERROR` | 连接拒绝、DNS 失败、断连、`broken pipe`、`connection reset` | 是 |
+| `22` | `TIMEOUT` | 连接超时、查询超时、任务整体超时（`DeadlineExceeded`） | 是 |
+| `30` | `SOURCE_SCHEMA_ERROR` | 源表不存在、源字段不存在、元数据探测失败 | 否 |
+| `31` | `TARGET_SCHEMA_ERROR` | 目标表不存在、目标字段不存在、DDL / Schema 不匹配 | 否 |
+| `32` | `PARTITION_ERROR` | `Reader.Plan()` 分片规划失败或超时 | 视情况 |
+| `40` | `EXECUTION_ERROR` | Reader / Writer 初始化、读写、提交阶段通用失败 | 否 |
+| `42` | `DATA_ERROR` | 脏数据超阈值、类型转换 / 解析失败、溢出、主键 / 唯一约束冲突 | 否 |
+| `43` | `CHECKPOINT_ERROR` | `--resume` 断点文件损坏、状态读写失败 | 否 |
+| `50` | `SYSTEM_RESOURCE` | 内存上限、磁盘满、临时目录不可写、日志文件创建失败 | 否 |
+| `51` | `EXTERNAL_PROC_ERROR` | 外部插件 / JDBC Bridge 进程启动失败或异常退出 | 否 |
+| `130` | `INTERRUPTED_SIGINT` | 收到 `SIGINT`（`128 + 2`） | 否 |
+| `143` | `INTERRUPTED_SIGTERM` | 收到 `SIGTERM` / 被取消（`128 + 15`） | 否 |
 
 ---
 
