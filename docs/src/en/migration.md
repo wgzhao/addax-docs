@@ -173,6 +173,54 @@ export ADDAX_SECRET_KEY_PREVIOUS="<old-secret-key>"
 addax-server rotate-secrets --dsn ./data/addax-server.db
 ```
 
+## 8. `addax-server` configuration persistence: `conf/server.env` replaces `config/env.sh`
+
+Java `addax-admin` relied on `service.sh` sourcing an executable `config/env.sh` script. Go `addax-server` (`next`) **does not use an executable shell script**; instead, it supports `ADDAX_*` environment variables and an optional static `KEY=VALUE` file (compatible with `.env` and systemd `EnvironmentFile`).
+
+- **What belongs in env / file vs. database**:
+  - **Bootstrap & security settings** (cannot live in the DB): `ADDAX_DSN`, `ADDAX_LISTEN`, `ADDAX_DATA_DIR`, `ADDAX_SECRET_KEY` / `ADDAX_SECRET_KEY_PREVIOUS`, `ADDAX_JWT_SECRET`, `ADDAX_WORKER_TOKEN`, `ADDAX_AUTH_ENABLED`, `ADDAX_ADMIN_USER` / `ADDAX_ADMIN_PASSWORD`, local worker options, retention settings, etc.
+  - **Runtime business settings & managed datasources**: continue to live in the control-plane database (`sys_dicts`/`sys_items`, `datasources.config_json`, etc.), with datasource credentials encrypted transparently at the store boundary by `SecretBox`.
+- **Precedence**:
+  ```text
+  CLI flags > process environment > conf/server.env > built-in defaults
+  ```
+- **Discovery & parsing rules**:
+  - Pass `--env-file <path>` explicitly (fails fast if missing or malformed), or rely on auto-discovery in order: `<bin>/../conf/server.env`, `<bin>/conf/server.env`, `./conf/server.env`. Missing auto-discovered files are ignored so zero-config SQLite startup still works.
+  - Release archives ship only `conf/server.env.example` (copy to `conf/server.env` and run `chmod 600 conf/server.env`).
+  - **Pure static parsing**: no shell execution, no `$VAR` expansion (so passwords containing `$` remain intact), and file entries are never written into `os.Environ` (so server secrets do not leak into spawned `addax` processes).
+  - The server and the `rotate-secrets` / `migrate-from-admin` subcommands share the same loader, so `addax-server rotate-secrets` can read `ADDAX_DSN` and keys directly from `conf/server.env`.
+- **Supported settings**:
+
+| CLI flag | Environment variable | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `--env-file` | — | auto-discover `conf/server.env` | Explicit path to a static `KEY=VALUE` env file |
+| `--listen` | `ADDAX_LISTEN` | `:8080` | HTTP listen address |
+| `--data-dir` | `ADDAX_DATA_DIR` | `./data` | Default SQLite and local worker state directory |
+| `--dsn` | `ADDAX_DSN` | `<data-dir>/addax-server.db` | SQLite path or `postgres://...` URL (overrides `ADDAX_DATA_DIR`; URL-encode special characters in passwords) |
+| `--auth` | `ADDAX_AUTH_ENABLED` | `false` | Enable JWT authentication and RBAC |
+| `--jwt-secret` | `ADDAX_JWT_SECRET` | — | HS256 JWT signing secret |
+| `--secret-key` | `ADDAX_SECRET_KEY` | — | AES-256-GCM key for datasource & alert credentials |
+| `--previous-secret-key` | `ADDAX_SECRET_KEY_PREVIOUS` | — | Previous key used during rotation |
+| `--worker-token` | `ADDAX_WORKER_TOKEN` | — | Shared bearer token for worker registration |
+| `--admin-user` / `--admin-password` | `ADDAX_ADMIN_USER` / `ADDAX_ADMIN_PASSWORD` | `admin` / `admin123` | Initial admin credentials when users table is empty |
+| `--local-worker` | `ADDAX_LOCAL_WORKER` | `true` | Enable built-in local worker |
+| `--local-worker-id` | `ADDAX_LOCAL_WORKER_ID` | `local` | Built-in local worker ID |
+| `--local-worker-slots` | `ADDAX_LOCAL_WORKER_SLOTS` | `20` | Max concurrent slots for built-in local worker |
+| `--local-worker-labels` | `ADDAX_LOCAL_WORKER_LABELS` | `local=true,zone=default` | Labels for built-in local worker |
+| `--addax-bin` | `ADDAX_BIN` | auto-discovered sibling `addax` | Path to `addax` binary for local worker |
+| `--web-dir` | `ADDAX_WEB_DIR` | — | External frontend static directory (overrides embedded UI) |
+| `--snapshot-retention-count` | `ADDAX_SNAPSHOT_RETENTION_COUNT` | `30` | Recent job snapshots kept per collection/job |
+| `--log-retention-days` | `ADDAX_LOG_RETENTION_DAYS` | `180` | Execution log retention in days |
+| `--failure-retention-days` | `ADDAX_FAILURE_RETENTION_DAYS` | `365` | Failure fact retention in days (min `30`) |
+| `--trade-calendar-url` | `ADDAX_TRADE_CALENDAR_URL` | — | External trading calendar sync URL |
+| `--trade-calendar-timeout-ms` | `ADDAX_TRADE_CALENDAR_TIMEOUT_MS` | `15000` | External trading calendar timeout (ms) |
+
+- **Deployment patterns**:
+  - **Standalone binary**: copy `conf/server.env.example` to `conf/server.env`, run `chmod 600 conf/server.env`, then start `./bin/addax-server`.
+  - **systemd**: use `EnvironmentFile=/etc/addax/server.env` (process env takes precedence over any auto-discovered file).
+  - **Docker / Kubernetes**: inject environment variables / Secrets directly without mounting `server.env`.
+- **Security note**: Avoid passing `postgres://...` DSNs with passwords on the command line (visible in `ps` and shell history). Startup logs and migration output automatically redact PostgreSQL DSN passwords to `REDACTED`.
+
 ::: tip Living document
 Additional migration notes (job parameters, plugin differences, etc.) will be added here as the Go engine evolves.
 :::

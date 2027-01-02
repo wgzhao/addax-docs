@@ -242,6 +242,54 @@ export ADDAX_SECRET_KEY_PREVIOUS="<old-secret-key>"
 addax-server rotate-secrets --dsn ./data/addax-server.db
 ```
 
+## 9. `addax-server` 配置持久化：以 `conf/server.env` 替代 `config/env.sh`
+
+原 Java 版 `addax-admin` 通过 `service.sh` 执行 `config/env.sh` 注入启动参数与数据库配置。Go 版 `addax-server`（`next`）**不再使用可执行 shell 脚本 `env.sh`**，改为统一支持 `ADDAX_*` 环境变量与可选的纯静态 `KEY=VALUE` 文件（兼容 `.env` 与 systemd `EnvironmentFile`）。
+
+- **哪些配置放文件 / 环境变量，哪些放数据库**：
+  - **启动期与安全配置**（不能放进 RDBMS）：`ADDAX_DSN`、`ADDAX_LISTEN`、`ADDAX_DATA_DIR`、`ADDAX_SECRET_KEY` / `ADDAX_SECRET_KEY_PREVIOUS`、`ADDAX_JWT_SECRET`、`ADDAX_WORKER_TOKEN`、`ADDAX_AUTH_ENABLED`、`ADDAX_ADMIN_USER` / `ADDAX_ADMIN_PASSWORD`、本地 Worker 与保留策略等。
+  - **运行期业务配置与被采集数据源**：继续持久化在控制面数据库（`sys_dicts`/`sys_items`、`datasources.config_json` 等），其中数据源凭据由 `SecretBox` 在存储边界透明加解密。
+- **配置优先级**：
+  ```text
+  CLI 参数 > 进程环境变量 > conf/server.env > 内置默认值
+  ```
+- **文件发现与解析规则**：
+  - 可通过 `--env-file <path>` 显式指定（不存在或语法错误时 Fail-Fast）；未指定时按 `<bin>/../conf/server.env`、`<bin>/conf/server.env`、`./conf/server.env` 顺序自动探测，找不到则跳过（保持 SQLite 零配置启动）。
+  - 发布包内仅提供模板 `conf/server.env.example`（复制到 `conf/server.env` 后使用，并执行 `chmod 600 conf/server.env`）。
+  - **纯静态解析**：不调用 shell、不做 `$VAR` 展开（避免密码中的 `$` 等字符被误解释），也不会写入子进程 `os.Environ`（避免密钥泄漏到 `addax` 子进程）。
+  - 主服务及 `rotate-secrets`、`migrate-from-admin` 子命令共用同一套加载逻辑，配置好 `conf/server.env` 后可直接执行 `addax-server rotate-secrets` 而无需重复传入 `--dsn`。
+- **常用配置项**：
+
+| CLI 参数 | 环境变量 | 默认值 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `--env-file` | — | 自动探测 `conf/server.env` | 显式指定静态 `KEY=VALUE` 文件 |
+| `--listen` | `ADDAX_LISTEN` | `:8080` | HTTP 监听地址 |
+| `--data-dir` | `ADDAX_DATA_DIR` | `./data` | 默认 SQLite 与本地 Worker 状态目录 |
+| `--dsn` | `ADDAX_DSN` | `<data-dir>/addax-server.db` | SQLite 路径或 `postgres://...` 连接串（覆盖 `ADDAX_DATA_DIR`；密码含特殊字符需 URL 编码） |
+| `--auth` | `ADDAX_AUTH_ENABLED` | `false` | 启用 JWT 认证与 RBAC |
+| `--jwt-secret` | `ADDAX_JWT_SECRET` | — | HS256 JWT 签名密钥 |
+| `--secret-key` | `ADDAX_SECRET_KEY` | — | 数据源与告警凭据 AES-256-GCM 主密钥 |
+| `--previous-secret-key` | `ADDAX_SECRET_KEY_PREVIOUS` | — | 密钥轮换期旧主密钥 |
+| `--worker-token` | `ADDAX_WORKER_TOKEN` | — | Worker 注册共享令牌 |
+| `--admin-user` / `--admin-password` | `ADDAX_ADMIN_USER` / `ADDAX_ADMIN_PASSWORD` | `admin` / `admin123` | 首次启用认证且用户表为空时初始化管理员 |
+| `--local-worker` | `ADDAX_LOCAL_WORKER` | `true` | 是否启动内置本地 Worker |
+| `--local-worker-id` | `ADDAX_LOCAL_WORKER_ID` | `local` | 内置本地 Worker ID |
+| `--local-worker-slots` | `ADDAX_LOCAL_WORKER_SLOTS` | `20` | 内置本地 Worker 最大并发槽位 |
+| `--local-worker-labels` | `ADDAX_LOCAL_WORKER_LABELS` | `local=true,zone=default` | 内置本地 Worker 标签 |
+| `--addax-bin` | `ADDAX_BIN` | 自动探测同目录 `addax` | 内置本地 Worker 调用的 `addax` 路径 |
+| `--web-dir` | `ADDAX_WEB_DIR` | — | 外置前端静态目录（覆盖内嵌 UI） |
+| `--snapshot-retention-count` | `ADDAX_SNAPSHOT_RETENTION_COUNT` | `30` | 每表/独立任务保留执行快照数 |
+| `--log-retention-days` | `ADDAX_LOG_RETENTION_DAYS` | `180` | 执行日志保留天数 |
+| `--failure-retention-days` | `ADDAX_FAILURE_RETENTION_DAYS` | `365` | 失败事实保留天数（最小保护 `30`） |
+| `--trade-calendar-url` | `ADDAX_TRADE_CALENDAR_URL` | — | 外部交易日历同步地址 |
+| `--trade-calendar-timeout-ms` | `ADDAX_TRADE_CALENDAR_TIMEOUT_MS` | `15000` | 外部交易日历请求超时（毫秒） |
+
+- **部署方式**：
+  - **裸二进制**：复制 `conf/server.env.example` 为 `conf/server.env`，执行 `chmod 600 conf/server.env` 后直接运行 `./bin/addax-server`。
+  - **systemd**：在 unit 文件中配置 `EnvironmentFile=/etc/addax/server.env`（进程环境变量优先级高于自动发现的文件）。
+  - **Docker / K8s**：直接通过环境变量 / Secret 注入，无需挂载 `server.env`。
+- **安全提示**：避免把含密码的 `postgres://...` DSN 直接写在命令行参数中（会出现在 `ps` 输出与 shell history）。启动日志与迁移输出会对 PostgreSQL DSN 中的密码自动脱敏为 `REDACTED`。
+
 ::: tip 持续更新
 后续迁移项（如任务 JSON 参数差异、插件变更等）将在本文中持续补充。
 :::
