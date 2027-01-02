@@ -72,6 +72,37 @@ When resuming an interrupted job before `CommitJob()` completes, Addax still cal
 
 ---
 
+## Exit Codes
+
+Addax uses exit codes grouped by tens so scripts, schedulers, and external control planes can distinguish failure causes directly:
+
+- Specific cause codes (`20` auth, `21` network, `22` timeout, `42` data) take precedence over generic stage codes (`30`/`31`/`32`/`43`).
+- Unclassified failures still return `1` for backward compatibility.
+
+| Exit Code | Name | Meaning / Typical Scenario | Suggested Auto-Retry |
+| ---: | --- | --- | --- |
+| `0` | `OK` | Job or subcommand completed successfully | — |
+| `1` | `GENERAL_ERROR` | Unclassified error / fallback | No |
+| `2` | `CLI_USAGE` | Invalid CLI flag, missing job path, invalid `-L` log level | No |
+| `10` | `CONFIG_ERROR` | Job file missing, JSON/YAML syntax error, missing required field, undefined variable | No |
+| `11` | `PLUGIN_NOT_FOUND` | Specified reader or writer plugin does not exist | No |
+| `12` | `SECRET_ERROR` | Failed to decrypt `${enc:...}` secret | No |
+| `20` | `AUTH_FAILED` | Authentication failure, bad password, Kerberos / permission denied, `Access denied` | No |
+| `21` | `NETWORK_ERROR` | Connection refused, DNS failure, disconnect, `broken pipe`, `connection reset` | Yes |
+| `22` | `TIMEOUT` | Connection timeout, query timeout, job deadline exceeded (`DeadlineExceeded`) | Yes |
+| `30` | `SOURCE_SCHEMA_ERROR` | Source table or column not found, metadata introspection failure | No |
+| `31` | `TARGET_SCHEMA_ERROR` | Target table or column not found, DDL / schema mismatch | No |
+| `32` | `PARTITION_ERROR` | `Reader.Plan()` split planning failure or timeout | Depends |
+| `40` | `EXECUTION_ERROR` | Generic failure during reader / writer init, read, write, or commit | No |
+| `42` | `DATA_ERROR` | Dirty record limit exceeded, type conversion / parse error, overflow, primary key / unique constraint violation | No |
+| `43` | `CHECKPOINT_ERROR` | Corrupt `--resume` checkpoint file or state I/O failure | No |
+| `50` | `SYSTEM_RESOURCE` | Memory cap, disk full, unwritable temp/log directory | No |
+| `51` | `EXTERNAL_PROC_ERROR` | External plugin / JDBC Bridge failed to start or exited abnormally | No |
+| `130` | `INTERRUPTED_SIGINT` | Terminated by `SIGINT` (`128 + 2`) | No |
+| `143` | `INTERRUPTED_SIGTERM` | Terminated by `SIGTERM` / cancelled (`128 + 15`) | No |
+
+---
+
 ## `bin/addax.sh` Compatibility Mapping
 
 | Legacy `addax.sh` Flag | Mapped Go `addax` Behavior |
