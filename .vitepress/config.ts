@@ -158,6 +158,7 @@ const zhSidebar = [
   { text: '运行与运维', items: [
     { text: '命令行', link: '/commandline' },
     { text: '日志与统计', link: '/statistic-report' },
+    { text: 'SQLite 部署与备份', link: '/sqlite-backup' },
   ]},
   { text: '插件参考', items: [
     { text: '插件总览', link: '/plugins' },
